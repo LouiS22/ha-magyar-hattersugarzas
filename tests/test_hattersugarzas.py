@@ -111,6 +111,7 @@ async def test_flow(hass):
     await hass.async_block_till_done()
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "Veszprém (KIM)"
+    assert result["description"] == "reload"
     assert float(hass.states.get("sensor.veszprem_kim_hattersugarzas").state) == 72.3
 
     # A már felvett helyszín nem választható újra.

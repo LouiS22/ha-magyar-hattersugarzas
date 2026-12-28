@@ -42,6 +42,8 @@ class HattersugarzasConfigFlow(ConfigFlow, domain=DOMAIN):
             self._abort_if_unique_id_configured()
             return self.async_create_entry(
                 title=station.label,
+                # A nyitott oldalak csak újratöltés után ismerik meg biztosan a kártyákat.
+                description="reload",
                 data={
                     CONF_STATION_ID: station.id,
                     CONF_LOCATION: station.location,

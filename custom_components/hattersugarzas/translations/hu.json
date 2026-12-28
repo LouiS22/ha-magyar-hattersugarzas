@@ -4,18 +4,25 @@
       "user": {
         "title": "Mérőállomás kiválasztása",
         "description": "Válaszd ki, melyik helyszín háttérsugárzási adata jelenjen meg. Az előre kiválasztott állomás az otthonodhoz legközelebbi. A név utáni zárójelben az üzemeltető szerepel.",
-        "data": { "station_id": "Helyszín" }
+        "data": {
+          "station_id": "Helyszín"
+        }
       }
     },
     "abort": {
       "already_configured": "Ez a helyszín már be van állítva.",
       "cannot_connect": "A katasztrófavédelem adatsora most nem érhető el. Próbáld újra később.",
       "no_stations": "Nincs több választható állomás friss mérési adattal."
+    },
+    "create_entry": {
+      "reload": "Kész. A kártyákhoz **frissítsd az oldalt** (számítógépen Ctrl+F5, telefonon zárd be és nyisd meg újra az alkalmazást). Utána a műszerfal szerkesztésekor a **Kártya hozzáadása > Kártya szerint** fülön, a **háttérsugárzás** szóra keresve találod őket."
     }
   },
   "entity": {
     "sensor": {
-      "radiation": { "name": "Háttérsugárzás" },
+      "radiation": {
+        "name": "Háttérsugárzás"
+      },
       "level": {
         "name": "Sugárzási szint",
         "state": {
@@ -24,7 +31,9 @@
           "alert": "Riasztás"
         }
       },
-      "measured_at": { "name": "Mérés időpontja" }
+      "measured_at": {
+        "name": "Mérés időpontja"
+      }
     }
   }
 }

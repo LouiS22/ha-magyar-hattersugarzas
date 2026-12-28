@@ -27,7 +27,7 @@ Másold a `custom_components/hattersugarzas` mappát a konfigurációs mappád `
 1. **Beállítások > Eszközök és szolgáltatások > Integráció hozzáadása > Háttérsugárzás Magyarország**.
 2. Válaszd ki a helyszínt a legördülő menüből.
 3. **Frissítsd az oldalt**: számítógépen Ctrl+F5, telefonon zárd be teljesen, majd nyisd meg újra az alkalmazást.
-4. A műszerfalon a **Kártya hozzáadása** alatt keress a „háttérsugárzás” szóra.
+4. A műszerfal szerkesztésekor: **Kártya hozzáadása > Kártya szerint**, és keress a „háttérsugárzás” szóra. Az **Entitás szerint** fülön a helyszín szenzorát kiválasztva is megjelennek (Home Assistant 2026.6-tól).
 
 <img src="docs/helyszin.webp" width="320" alt="A helyszín kiválasztása legördülő menüből">
 
@@ -94,6 +94,12 @@ actions:
 - A forrás nem jelöl időzónát. Az integráció ugyanazt az időpontot mutatja, mint a hivatalos oldal.
 - Az integrációnak Home Assistant 2026.3-tól jelenik meg saját ikonja.
 - Veszélyhelyzetben a hatóságok tájékoztatása az irányadó.
+
+## Ha a kártyák nem jelennek meg
+
+1. Ellenőrizd, hogy az integráció szerepel-e az **Eszközök és szolgáltatások** oldalon. A kártyákat az integráció tölti be, a HACS-letöltés önmagában nem elég.
+2. Indítsd újra a Home Assistantot, majd töltsd újra az oldalt Ctrl+F5-tel. Telefonon zárd be teljesen, majd nyisd meg újra az alkalmazást.
+3. A kártyaválasztóban a **Kártya szerint** fülön keress. Az **Entitás szerint** fülön a kártyák a javaslatok alatt, a **Közösség** részben vannak.
 
 ## Változások
 

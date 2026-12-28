@@ -1,5 +1,18 @@
 # Kiadási napló
 
+## 1.0.2 (2026-12-28)
+
+A kártyák könnyebben megtalálhatók a kártyaválasztóban.
+
+### Javítások
+
+- A kártyaválasztó „Entitás szerint” füle eddig nem ajánlotta fel a kártyákat. Most a helyszín bármelyik szenzorát kiválasztva mind az öt megjelenik (Home Assistant 2026.6-tól).
+- Az integráció hozzáadása után üzenet jelzi, hogy frissíteni kell az oldalt, és hol találhatók a kártyák.
+
+### Frissítés
+
+- Frissítés után indítsd újra a Home Assistantot, majd töltsd újra az oldalt.
+
 ## 1.0.1 (2026-12-28)
 
 ### Változások

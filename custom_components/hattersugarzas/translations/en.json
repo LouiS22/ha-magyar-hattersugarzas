@@ -4,23 +4,36 @@
       "user": {
         "title": "Select a monitoring station",
         "description": "Choose the location whose background radiation should be shown. The preselected station is the one nearest to your home. The operator is shown in brackets.",
-        "data": { "station_id": "Location" }
+        "data": {
+          "station_id": "Location"
+        }
       }
     },
     "abort": {
       "already_configured": "This location is already set up.",
       "cannot_connect": "The disaster management data feed is not reachable. Try again later.",
       "no_stations": "There are no more stations with recent measurements."
+    },
+    "create_entry": {
+      "reload": "Done. **Reload the page** to get the cards (Ctrl+F5 on a computer; on a phone, close and reopen the app). Then edit a dashboard, choose **Add card**, open the **By card** tab, and search for **háttérsugárzás**."
     }
   },
   "entity": {
     "sensor": {
-      "radiation": { "name": "Background radiation" },
+      "radiation": {
+        "name": "Background radiation"
+      },
       "level": {
         "name": "Radiation level",
-        "state": { "normal": "Normal", "warning": "Warning", "alert": "Alert" }
+        "state": {
+          "normal": "Normal",
+          "warning": "Warning",
+          "alert": "Alert"
+        }
       },
-      "measured_at": { "name": "Measured at" }
+      "measured_at": {
+        "name": "Measured at"
+      }
     }
   }
 }

@@ -617,7 +617,15 @@
   ];
   window.customCards = window.customCards || [];
   for (const [type, , name, description] of CARDS) {
-    if (!window.customCards.some((c) => c.type === type)) window.customCards.push({ type, name, description, preview: true });
+    if (window.customCards.some((c) => c.type === type)) continue;
+    window.customCards.push({
+      type, name, description, preview: true,
+      // A kártyaválasztó „Entitás szerint” füle ebből tudja, hogy a szenzorainkhoz ezt a kártyát ajánlja.
+      getEntitySuggestion: (hass, id) =>
+        hass.entities?.[id]?.platform === PLATFORM
+          ? { config: { type: `custom:${type}`, entity: findEntity(hass, id) } }
+          : null,
+    });
   }
   // A felület indulás közben lecseréli a customElements nyilvántartást. Ami előtte
   // kerül bele, azt később nem találja („Konfigurációs hiba”), ezért megvárjuk.
