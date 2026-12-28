@@ -1,12 +1,32 @@
 {
   "entity": {
     "sensor": {
-      "radiation": { "default": "mdi:radioactive" },
-      "level": {
-        "default": "mdi:shield-check",
-        "state": { "warning": "mdi:alert", "alert": "mdi:alarm-light" }
+      "radiation_hu": {
+        "default": "mdi:radioactive"
       },
-      "measured_at": { "default": "mdi:clock-outline" }
+      "level_hu": {
+        "default": "mdi:shield-check",
+        "state": {
+          "warning": "mdi:alert",
+          "alert": "mdi:alarm-light"
+        }
+      },
+      "measured_at_hu": {
+        "default": "mdi:clock-outline"
+      },
+      "radiation_en": {
+        "default": "mdi:radioactive"
+      },
+      "level_en": {
+        "default": "mdi:shield-check",
+        "state": {
+          "warning": "mdi:alert",
+          "alert": "mdi:alarm-light"
+        }
+      },
+      "measured_at_en": {
+        "default": "mdi:clock-outline"
+      }
     }
   }
 }

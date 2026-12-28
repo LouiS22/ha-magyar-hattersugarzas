@@ -2,6 +2,20 @@
   "config": {
     "step": {
       "user": {
+        "title": "Nyelv / Language",
+        "description": "A kártyák, a szenzorok és a beállítások nyelve. Nem függ a Home Assistant nyelvétől.\n\nThe language of the cards, the sensors and the settings. It does not depend on the language of Home Assistant.",
+        "data": {
+          "language": "Nyelv / Language"
+        }
+      },
+      "station_hu": {
+        "title": "Mérőállomás kiválasztása",
+        "description": "Válaszd ki, melyik helyszín háttérsugárzási adata jelenjen meg. Az előre kiválasztott állomás az otthonodhoz legközelebbi. A név utáni zárójelben az üzemeltető szerepel.",
+        "data": {
+          "station_id": "Helyszín"
+        }
+      },
+      "station_en": {
         "title": "Select a monitoring station",
         "description": "Choose the location whose background radiation should be shown. The preselected station is the one nearest to your home. The operator is shown in brackets.",
         "data": {
@@ -10,20 +24,49 @@
       }
     },
     "abort": {
-      "already_configured": "This location is already set up.",
-      "cannot_connect": "The disaster management data feed is not reachable. Try again later.",
-      "no_stations": "There are no more stations with recent measurements."
+      "already_configured_hu": "Ez a helyszín már be van állítva.",
+      "cannot_connect_hu": "A katasztrófavédelem adatsora most nem érhető el. Próbáld újra később.",
+      "no_stations_hu": "Nincs több választható állomás friss mérési adattal.",
+      "already_configured_en": "This location is already set up.",
+      "cannot_connect_en": "The disaster management data feed is not reachable. Try again later.",
+      "no_stations_en": "There are no more stations with recent measurements."
     },
     "create_entry": {
-      "reload": "Done. **Reload the page** to get the cards (Ctrl+F5 on a computer; on a phone, close and reopen the app). Then edit a dashboard, choose **Add card**, open the **By card** tab, and search for **háttérsugárzás**."
+      "reload_hu": "Kész. A kártyákhoz **frissítsd az oldalt** (számítógépen Ctrl+F5, telefonon zárd be és nyisd meg újra az alkalmazást). Utána a műszerfal szerkesztésekor a **Kártya hozzáadása > Kártya szerint** fülön, a **háttérsugárzás** szóra keresve találod őket.",
+      "reload_en": "Done. **Reload the page** to get the cards (Ctrl+F5 on a computer; on a phone, close and reopen the app). Then edit a dashboard, choose **Add card**, open the **By card** tab, and search for **background radiation**."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Nyelv / Language",
+        "description": "A kártyák, a szenzorok és a beállítások nyelve. Nem függ a Home Assistant nyelvétől.\n\nThe language of the cards, the sensors and the settings. It does not depend on the language of Home Assistant.",
+        "data": {
+          "language": "Nyelv / Language"
+        }
+      }
     }
   },
   "entity": {
     "sensor": {
-      "radiation": {
+      "radiation_hu": {
+        "name": "Háttérsugárzás"
+      },
+      "level_hu": {
+        "name": "Sugárzási szint",
+        "state": {
+          "normal": "Normál érték",
+          "warning": "Figyelmeztetés",
+          "alert": "Riasztás"
+        }
+      },
+      "measured_at_hu": {
+        "name": "Mérés időpontja"
+      },
+      "radiation_en": {
         "name": "Background radiation"
       },
-      "level": {
+      "level_en": {
         "name": "Radiation level",
         "state": {
           "normal": "Normal",
@@ -31,9 +74,29 @@
           "alert": "Alert"
         }
       },
-      "measured_at": {
+      "measured_at_en": {
         "name": "Measured at"
       }
+    }
+  },
+  "exceptions": {
+    "cannot_connect_hu": {
+      "message": "Az adatsor nem érhető el: {error}"
+    },
+    "invalid_data_hu": {
+      "message": "Az adatsor nem értelmezhető. Lehet, hogy megváltozott a forrás."
+    },
+    "station_missing_hu": {
+      "message": "A választott állomás nem szerepel az adatsorban."
+    },
+    "cannot_connect_en": {
+      "message": "The data feed can't be reached: {error}"
+    },
+    "invalid_data_en": {
+      "message": "The data feed could not be read. The source may have changed."
+    },
+    "station_missing_en": {
+      "message": "The selected station is missing from the data feed."
     }
   }
 }

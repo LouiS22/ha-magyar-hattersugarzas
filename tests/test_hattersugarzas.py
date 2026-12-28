@@ -54,12 +54,24 @@ def _changed(**values):
     return json.dumps(data)
 
 
-async def _add(hass):
+async def _start(hass, language=None):
+    """Az első lépés (nyelv) kitöltése; az alapértelmezett a magyar."""
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    assert (result["type"], result["step_id"]) == (FlowResultType.FORM, "user")
+    key = next(iter(result["data_schema"].schema))
+    assert key.default() == "hu"
+    return await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"language": language or key.default()}
+    )
+
+
+async def _add(hass, options=None):
     entry = MockConfigEntry(
         domain=DOMAIN,
         unique_id="199",
         title="Veszprém (HM)",
         data={"station_id": "199", "location": "Veszprém", "operator": "HM"},
+        options=options or {},
     )
     entry.add_to_hass(hass)
     await hass.config_entries.async_setup(entry.entry_id)
@@ -87,8 +99,9 @@ def test_levels(value, level):
 
 
 async def test_flow(hass):
-    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
-    assert result["type"] is FlowResultType.FORM
+    hass.config.language = "en"  # a HA nyelve nem számít
+    result = await _start(hass)
+    assert (result["type"], result["step_id"]) == (FlowResultType.FORM, "station_hu")
     key, selector = next(iter(result["data_schema"].schema.items()))
     assert key.default() == "199"  # az otthonhoz legközelebbi
     assert selector.config["mode"] == "dropdown"
@@ -111,11 +124,12 @@ async def test_flow(hass):
     await hass.async_block_till_done()
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "Veszprém (KIM)"
-    assert result["description"] == "reload"
+    assert result["description"] == "reload_hu"
+    assert result["options"] == {"language": "hu"}
     assert float(hass.states.get("sensor.veszprem_kim_hattersugarzas").state) == 72.3
 
     # A már felvett helyszín nem választható újra.
-    again = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    again = await _start(hass)
     options = next(iter(again["data_schema"].schema.values())).config["options"]
     assert "352" not in [o["value"] for o in options]
 
@@ -123,8 +137,63 @@ async def test_flow(hass):
 async def test_flow_offline(hass, aioclient_mock):
     aioclient_mock.clear_requests()
     aioclient_mock.get(DATA_URL, exc=ClientError("x"))
-    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
-    assert (result["type"], result["reason"]) == (FlowResultType.ABORT, "cannot_connect")
+    for language in ("hu", "en"):
+        result = await _start(hass, language)
+        assert (result["type"], result["reason"]) == (
+            FlowResultType.ABORT,
+            f"cannot_connect_{language}",
+        )
+
+
+async def test_flow_english(hass):
+    result = await _start(hass, "en")
+    assert result["step_id"] == "station_en"
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"station_id": "352"}
+    )
+    await hass.async_block_till_done()
+    assert result["description"] == "reload_en"
+    state = hass.states.get("sensor.veszprem_kim_background_radiation")
+    assert state.name == "Veszprém (KIM) Background radiation"
+
+
+@pytest.mark.parametrize("ha_language", ["hu", "en"])
+async def test_change_language(hass, ha_language):
+    """Az 1.0.2-ről frissített bejegyzés magyar; váltáskor az azonosítók maradnak."""
+    hass.config.language = ha_language
+    entry = await _add(hass)
+    assert hass.states.get(VALUE).name == "Veszprém (HM) Háttérsugárzás"
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    key = next(iter(result["data_schema"].schema))
+    assert key.default() == "hu"
+    await hass.config_entries.options.async_configure(result["flow_id"], {"language": "en"})
+    await hass.async_block_till_done()
+    assert entry.options == {"language": "en"}
+    state = hass.states.get(VALUE)
+    assert state.name == "Veszprém (HM) Background radiation"
+    assert state.attributes["attribution"].startswith("Data source")
+    assert float(state.state) == 76.4
+    assert len(hass.states.async_all("sensor")) == 3
+
+
+def test_translations_complete():
+    folder = Path(__file__).parents[1] / "custom_components/hattersugarzas"
+    hu, en = (
+        json.loads((folder / f"translations/{code}.json").read_text(encoding="utf-8"))
+        for code in ("hu", "en")
+    )
+    assert hu == en
+    icons = json.loads((folder / "icons.json").read_text(encoding="utf-8"))
+    assert icons["entity"]["sensor"].keys() == hu["entity"]["sensor"].keys()
+    for keys in (
+        hu["entity"]["sensor"],
+        hu["exceptions"],
+        hu["config"]["abort"],
+        hu["config"]["create_entry"],
+    ):
+        assert {k[:-3] for k in keys if k.endswith("_hu")} == {
+            k[:-3] for k in keys if k.endswith("_en")
+        }
 
 
 async def test_sensors(hass, _setup):

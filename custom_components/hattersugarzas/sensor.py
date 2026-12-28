@@ -19,11 +19,12 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from .const import (
-    ATTRIBUTION,
+    ATTRIBUTIONS,
     CONF_STATION_ID,
     DOMAIN,
     LEVEL_COLORS,
     LEVELS,
+    MODELS,
     SOURCE_URL,
     UNIT,
     level_for,
@@ -34,20 +35,17 @@ PARALLEL_UPDATES = 0
 
 RADIATION = SensorEntityDescription(
     key="radiation",
-    translation_key="radiation",
     native_unit_of_measurement=UNIT,
     state_class=SensorStateClass.MEASUREMENT,
     suggested_display_precision=0,
 )
 LEVEL = SensorEntityDescription(
     key="level",
-    translation_key="level",
     device_class=SensorDeviceClass.ENUM,
     options=LEVELS,
 )
 MEASURED_AT = SensorEntityDescription(
     key="measured_at",
-    translation_key="measured_at",
     device_class=SensorDeviceClass.TIMESTAMP,
     entity_category=EntityCategory.DIAGNOSTIC,
 )
@@ -73,7 +71,6 @@ class HattersugarzasEntity(CoordinatorEntity[HattersugarzasCoordinator], SensorE
     """Közös alap."""
 
     _attr_has_entity_name = True
-    _attr_attribution = ATTRIBUTION
 
     def __init__(
         self,
@@ -82,6 +79,11 @@ class HattersugarzasEntity(CoordinatorEntity[HattersugarzasCoordinator], SensorE
     ) -> None:
         super().__init__(coordinator)
         self.entity_description = description
+        language = coordinator.language
+        # Nyelvenként külön fordítási kulcs: így a név és a szint a választott
+        # nyelven jelenik meg, akármilyen nyelvű a Home Assistant.
+        self._attr_translation_key = f"{description.key}_{language}"
+        self._attr_attribution = ATTRIBUTIONS[language]
         entry = coordinator.config_entry
         station_id = entry.data[CONF_STATION_ID]
         self._attr_unique_id = f"{station_id}_{description.key}"
@@ -89,7 +91,7 @@ class HattersugarzasEntity(CoordinatorEntity[HattersugarzasCoordinator], SensorE
             identifiers={(DOMAIN, station_id)},
             name=entry.title,
             manufacturer=coordinator.data.operator or None,
-            model="Háttérsugárzás-mérő állomás",
+            model=MODELS[language],
             serial_number=coordinator.data.code,
             entry_type=DeviceEntryType.SERVICE,
             configuration_url=SOURCE_URL,

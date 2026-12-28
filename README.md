@@ -25,7 +25,7 @@ Másold a `custom_components/hattersugarzas` mappát a konfigurációs mappád `
 ## Beállítás
 
 1. **Beállítások > Eszközök és szolgáltatások > Integráció hozzáadása > Háttérsugárzás Magyarország**.
-2. Válaszd ki a helyszínt a legördülő menüből.
+2. Válaszd ki a nyelvet (alapból magyar), majd a helyszínt a legördülő menüből.
 3. **Frissítsd az oldalt**: számítógépen Ctrl+F5, telefonon zárd be teljesen, majd nyisd meg újra az alkalmazást.
 4. A műszerfal szerkesztésekor: **Kártya hozzáadása > Kártya szerint**, és keress a „háttérsugárzás” szóra. Az **Entitás szerint** fülön a helyszín szenzorát kiválasztva is megjelennek (Home Assistant 2026.6-tól).
 
@@ -34,6 +34,10 @@ Másold a `custom_components/hattersugarzas` mappát a konfigurációs mappád `
 A listában azok az állomások szerepelnek, amelyek az elmúlt 24 órában küldtek adatot.
 Több településen több üzemeltető is mér, ezért áll a név után zárójelben az üzemeltető.
 Másik helyszínhez add hozzá újra az integrációt, a régit pedig szükség esetén töröld.
+
+### Nyelv
+
+A kártyák, a szenzorok és a beállító ablakok alapból magyarul jelennek meg, akkor is, ha a Home Assistant angol nyelvű. Az angolt az integráció fogaskerék ikonjával választhatod, több helyszínnél mindegyiknél külön. A kártyákon a **Nyelv / Language** mezővel ettől eltérő nyelv is megadható.
 
 ## Szenzorok
 
@@ -71,6 +75,7 @@ Erőforrást nem kell külön felvenni.
 type: custom:hattersugarzas-history-card
 entity: sensor.veszprem_hm_hattersugarzas  # elhagyható, ha egy helyszín van beállítva
 name: Otthon                               # elhagyható
+language: hu                               # elhagyható; hu vagy en, alapból az integrációban választott nyelv
 hours: "24"                                # csak az idősornál: 12, 24, 72, 168 vagy 720
 ```
 

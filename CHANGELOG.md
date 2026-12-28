@@ -1,5 +1,21 @@
 # Kiadási napló
 
+## 1.0.3 (2026-12-28)
+
+Választható a magyar és az angol nyelv.
+
+### Újdonságok
+
+- A nyelv az integráció hozzáadásakor, később a fogaskerék ikonnal választható. Alapból magyar, akkor is, ha a Home Assistant angolra van állítva.
+- A választott nyelv érvényes a kártyákra, a kártyák nevére a kártyaválasztóban, a szenzorok nevére, a sugárzási szintre és a beállító ablakokra is.
+- A kártyákon külön is megadható a nyelv, így egy műszerfalon magyar és angol kártya is lehet.
+
+### Frissítés
+
+- Frissítés után indítsd újra a Home Assistantot, majd töltsd újra az oldalt.
+- Ha eddig angolul jelent meg, magyarra vált. Az angolt az integráció fogaskerék ikonjával állíthatod vissza.
+- A szenzorok azonosítói nem változnak, az automatizálásaidat nem kell módosítani.
+
 ## 1.0.2 (2026-12-28)
 
 A kártyák könnyebben megtalálhatók a kártyaválasztóban.

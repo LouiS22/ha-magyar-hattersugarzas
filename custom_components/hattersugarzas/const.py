@@ -11,6 +11,11 @@ DOMAIN: Final = "hattersugarzas"
 CONF_STATION_ID: Final = "station_id"
 CONF_LOCATION: Final = "location"
 CONF_OPERATOR: Final = "operator"
+CONF_LANGUAGE: Final = "language"
+
+# A megjelenés nyelve nem a Home Assistant nyelvét követi, hanem ezt.
+LANGUAGES: Final[dict[str, str]] = {"hu": "Magyar", "en": "English"}
+DEFAULT_LANGUAGE: Final = "hu"
 
 SOURCE_URL: Final = (
     "https://www.katasztrofavedelem.hu/modules/hattersugarzas/aktualis_adatsor"
@@ -20,7 +25,14 @@ DATA_URL: Final = (
     "https://www.katasztrofavedelem.hu"
     "/application/uploads/cache/hattersugarzas/RAD.json"
 )
-ATTRIBUTION: Final = "Adatforrás: BM Országos Katasztrófavédelmi Főigazgatóság"
+ATTRIBUTIONS: Final[dict[str, str]] = {
+    "hu": "Adatforrás: BM Országos Katasztrófavédelmi Főigazgatóság",
+    "en": "Data source: National Directorate General for Disaster Management, Hungary",
+}
+MODELS: Final[dict[str, str]] = {
+    "hu": "Háttérsugárzás-mérő állomás",
+    "en": "Background radiation monitoring station",
+}
 
 UNIT: Final = "nSv/h"
 UPDATE_INTERVAL: Final = timedelta(minutes=10)

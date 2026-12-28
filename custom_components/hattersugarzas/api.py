@@ -16,7 +16,11 @@ from .const import DATA_URL, MAX_AGE, SOURCE_TZ
 
 
 class HattersugarzasError(Exception):
-    """Az adatsor nem tölthető le vagy nem értelmezhető."""
+    """Az adatsor nem tölthető le."""
+
+
+class InvalidDataError(HattersugarzasError):
+    """Az adatsor letöltődött, de nem értelmezhető."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,9 +76,9 @@ def _to_datetime(raw: Any) -> datetime | None:
 def parse_stations(payload: Any) -> dict[str, Station]:
     """A RAD.json tartalmából állomáslista, azonosító szerint."""
     if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
-        raise HattersugarzasError("Váratlan adatszerkezet")
+        raise InvalidDataError("Váratlan adatszerkezet")
     if payload.get("errorMessage", "OK") != "OK":
-        raise HattersugarzasError(f"A forrás hibát jelez: {payload['errorMessage']}")
+        raise InvalidDataError(f"A forrás hibát jelez: {payload['errorMessage']}")
 
     stations: dict[str, Station] = {}
     for item in payload["data"]:
@@ -97,7 +101,7 @@ def parse_stations(payload: Any) -> dict[str, Station]:
             value=value if value is not None and value >= 0 else None,
         )
     if not stations:
-        raise HattersugarzasError("Az adatsor üres")
+        raise InvalidDataError("Az adatsor üres")
     return stations
 
 
@@ -115,5 +119,7 @@ async def async_fetch_stations(session: ClientSession) -> dict[str, Station]:
             response.raise_for_status()
             text = await response.text(encoding="utf-8-sig")
         return parse_stations(json.loads(text))
-    except (ClientError, asyncio.TimeoutError, ValueError) as err:
+    except (ClientError, asyncio.TimeoutError) as err:
         raise HattersugarzasError(str(err) or type(err).__name__) from err
+    except ValueError as err:
+        raise InvalidDataError(str(err)) from err

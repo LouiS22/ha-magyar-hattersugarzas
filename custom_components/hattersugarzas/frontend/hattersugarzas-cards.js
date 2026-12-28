@@ -10,22 +10,76 @@
   const UNIT = "nSv/h";
   const SCALE_MAX = 600;
 
-  // Határértékek, színek és megnevezések az adatforrás „Magyarázat” táblázatából.
+  // Határértékek és színek az adatforrás „Magyarázat” táblázatából.
   const LEVELS = [
-    { key: "normal", label: "Normál érték", range: "0 – 250", from: 0, to: 250, color: "#008000", ink: "#fff", icon: "mdi:check-circle" },
-    { key: "warning", label: "Figyelmeztetés", range: "250 – 500", from: 250, to: 500, color: "#ff8000", ink: "#000", icon: "mdi:alert" },
-    { key: "alert", label: "Riasztás", range: "> 500", from: 500, to: SCALE_MAX, color: "#ff0000", ink: "#000", icon: "mdi:alarm-light" },
+    { key: "normal", range: "0 – 250", from: 0, to: 250, color: "#008000", ink: "#fff", icon: "mdi:check-circle" },
+    { key: "warning", range: "250 – 500", from: 250, to: 500, color: "#ff8000", ink: "#000", icon: "mdi:alert" },
+    { key: "alert", range: "> 500", from: 500, to: SCALE_MAX, color: "#ff0000", ink: "#000", icon: "mdi:alarm-light" },
   ];
   const levelFor = (v) => (v > 500 ? LEVELS[2] : v > 250 ? LEVELS[1] : LEVELS[0]);
 
   const esc = (s) =>
     String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-  const fmt = (v) => Math.round(v).toLocaleString("hu-HU");
 
-  const timeFmt = new Intl.DateTimeFormat("hu-HU", {
-    timeZone: "Europe/Budapest", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-  });
+  /* ---------- Szövegek ---------- */
+
+  const TEXT = {
+    hu: {
+      locale: "hu-HU",
+      levels: { normal: "Normál érték", warning: "Figyelmeztetés", alert: "Riasztás" },
+      radiation: "Háttérsugárzás",
+      measured: (time) => `Mérés: ${time}`,
+      hoursAgo: (h) => `${h} órája`,
+      noData: "Jelenleg nincs friss mérési adat erről a helyszínről.",
+      noDataShort: "Nincs friss adat",
+      noStation: "Nincs beállított helyszín. Vedd fel a „Háttérsugárzás Magyarország” integrációt, vagy válaszd ki a helyszín szenzorát a kártya beállításai között.",
+      loading: "Előzmények betöltése…",
+      loadError: "Az előzmények nem tölthetők be.",
+      noHistory: "Még nincs elég előzmény, a grafikon a mérésekkel együtt épül fel.",
+      min: "Min.", avg: "Átlag", max: "Max.",
+      form: { entity: "Helyszín szenzora", name: "Egyedi név", language: "Nyelv / Language", hours: "Időtartam" },
+      help: { language: "Üresen hagyva az integrációban választott nyelv." },
+      hours: { 12: "12 óra", 24: "24 óra", 72: "3 nap", 168: "7 nap", 720: "30 nap" },
+      cards: {
+        gauge: ["Háttérsugárzás – műszer", "Félköríves műszer a három színzónával."],
+        scale: ["Háttérsugárzás – színskála", "Vízszintes skála a hivatalos színkódok magyarázatával."],
+        symbol: ["Háttérsugárzás – sugárjel", "Nagy sugárjel, amely a szint színére vált."],
+        history: ["Háttérsugárzás – idősor", "Grafikon 12 órától 30 napig, minimummal, átlaggal, maximummal."],
+        compact: ["Háttérsugárzás – kompakt", "Egysoros kártya."],
+      },
+    },
+    en: {
+      locale: "en-GB",
+      levels: { normal: "Normal", warning: "Warning", alert: "Alert" },
+      radiation: "Background radiation",
+      measured: (time) => `Measured: ${time}`,
+      hoursAgo: (h) => `${h} hours ago`,
+      noData: "There is no recent measurement from this location.",
+      noDataShort: "No recent data",
+      noStation: "No location is set up. Add the “Háttérsugárzás Magyarország” integration, or select the location's sensor in the card settings.",
+      loading: "Loading history…",
+      loadError: "The history could not be loaded.",
+      noHistory: "Not enough history yet. The chart fills up as measurements arrive.",
+      min: "Min.", avg: "Average", max: "Max.",
+      form: { entity: "Sensor of the location", name: "Custom name", language: "Nyelv / Language", hours: "Time range" },
+      help: { language: "Leave empty to use the language chosen in the integration." },
+      hours: { 12: "12 hours", 24: "24 hours", 72: "3 days", 168: "7 days", 720: "30 days" },
+      cards: {
+        gauge: ["Background radiation – gauge", "Semicircular gauge with the three colour zones."],
+        scale: ["Background radiation – colour scale", "Horizontal scale with the official colour codes explained."],
+        symbol: ["Background radiation – symbol", "Large radiation symbol in the colour of the level."],
+        history: ["Background radiation – history", "Chart from 12 hours to 30 days with minimum, average and maximum."],
+        compact: ["Background radiation – compact", "Single-row card."],
+      },
+    },
+  };
+  for (const t of Object.values(TEXT)) {
+    t.time = new Intl.DateTimeFormat(t.locale, {
+      timeZone: "Europe/Budapest", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    });
+    t.num = (v) => Math.round(v).toLocaleString(t.locale);
+  }
 
   const TREFOIL = (() => {
     const p = (r, deg) => {
@@ -39,13 +93,27 @@
 
   /* ---------- Entitás megkeresése ---------- */
 
-  const isRadiation = (e) => e && e.platform === PLATFORM && e.translation_key === "radiation";
+  // A fordítási kulcs nyelvet is tartalmaz: radiation_hu, radiation_en.
+  const isKind = (e, kind) =>
+    e?.platform === PLATFORM && (e.translation_key || "").replace(/_(hu|en)$/, "") === kind;
+  const isRadiation = (e) => isKind(e, "radiation");
+
+  /** A kártyán megadott nyelv, aztán az integrációban választott, végül a magyar. A HA nyelve nem számít. */
+  const pickLang = (config, hass, id) =>
+    [config?.language, hass?.entities?.[id]?.translation_key?.split("_").at(-1)].find((l) => TEXT[l]) ?? "hu";
+
+  // A szerkesztő és a kártyaválasztó nem kapja meg a kártya beállításait, ezért megjegyezzük.
+  let formLanguage;
+  const currentText = (language) => {
+    const hass = document.querySelector("home-assistant")?.hass;
+    return TEXT[pickLang({ language }, hass, findEntity(hass))];
+  };
 
   function sibling(hass, entityId, key) {
     const deviceId = hass.entities?.[entityId]?.device_id;
     if (!deviceId) return undefined;
     return Object.values(hass.entities).find(
-      (e) => e.device_id === deviceId && e.platform === PLATFORM && e.translation_key === key
+      (e) => e.device_id === deviceId && isKind(e, key)
     )?.entity_id;
   }
 
@@ -82,7 +150,7 @@
 
   class BaseCard extends HTMLElement {
     static css = "";
-    static noData = "Jelenleg nincs friss mérési adat erről a helyszínről.";
+    static noData = "noData";
     static size = 3;
     static grid = { columns: 12, min_columns: 6 };
 
@@ -91,8 +159,13 @@
         schema: [
           { name: "entity", selector: { entity: { filter: { integration: PLATFORM } } } },
           { name: "name", selector: { text: {} } },
+          {
+            name: "language",
+            selector: { select: { mode: "dropdown", options: [{ value: "hu", label: "Magyar" }, { value: "en", label: "English" }] } },
+          },
         ],
-        computeLabel: (s) => ({ entity: "Helyszín szenzora", name: "Egyedi név", hours: "Időtartam" })[s.name],
+        computeLabel: (field) => currentText(formLanguage).form[field.name],
+        computeHelper: (field) => currentText(formLanguage).help[field.name],
       };
     }
 
@@ -102,7 +175,11 @@
     }
 
     setConfig(config) {
-      if (!config) throw new Error("Hiányzó kártyabeállítás");
+      if (!config) throw new Error("Hiányzó kártyabeállítás / Missing card configuration");
+      if (config.language && !TEXT[config.language]) {
+        throw new Error(`Ismeretlen nyelv / Unknown language: ${config.language}. hu, en`);
+      }
+      formLanguage = config.language;
       this._config = config;
       this._last = undefined;
       this._update();
@@ -125,8 +202,10 @@
       if (!this._hass || !this._config) return;
       this._entity = findEntity(this._hass, this._config.entity);
       const state = this._hass.states[this._entity];
-      if (this._last && this._last.state === state && this._last.entity === this._entity) return;
-      this._last = { state, entity: this._entity };
+      const lang = pickLang(this._config, this._hass, this._entity);
+      if (this._last && this._last.state === state && this._last.entity === this._entity && this._last.lang === lang) return;
+      this._last = { state, entity: this._entity, lang };
+      this._t = TEXT[lang];
       this._render(this._read(state));
     }
 
@@ -143,7 +222,7 @@
         ok: Number.isFinite(value),
         value,
         level: levelFor(value),
-        name: this._config.name || attrs.station || device?.name || "Háttérsugárzás",
+        name: this._config.name || attrs.station || device?.name || this._t.radiation,
         operator: attrs.operator,
         date: date && !isNaN(date) ? date : undefined,
       };
@@ -152,13 +231,13 @@
     _time(d) {
       if (!d.date) return "";
       const hours = Math.floor((Date.now() - d.date) / 36e5);
-      const old = hours >= 6 ? ` <span class="old">(${hours} órája)</span>` : "";
-      return `Mérés: ${esc(timeFmt.format(d.date))}${old}`;
+      const old = hours >= 6 ? ` <span class="old">(${this._t.hoursAgo(hours)})</span>` : "";
+      return `${this._t.measured(esc(this._t.time.format(d.date)))}${old}`;
     }
 
     _badge(level) {
       return `<span class="badge" style="background:${level.color};color:${level.ink}">
-        <ha-icon icon="${level.icon}"></ha-icon>${level.label}</span>`;
+        <ha-icon icon="${level.icon}"></ha-icon>${this._t.levels[level.key]}</span>`;
     }
 
     _head(d) {
@@ -171,10 +250,9 @@
       if (!this.shadowRoot) this.attachShadow({ mode: "open" });
       let body;
       if (!d.exists) {
-        body = `<div class="empty">Nincs beállított helyszín. Vedd fel a „Háttérsugárzás Magyarország”
-          integrációt, vagy válaszd ki a helyszín szenzorát a kártya beállításai között.</div>`;
+        body = `<div class="empty">${this._t.noStation}</div>`;
       } else if (!d.ok) {
-        body = `${this._head(d)}<div class="empty">${this.constructor.noData}</div>`;
+        body = `${this._head(d)}<div class="empty">${this._t[this.constructor.noData]}</div>`;
       } else {
         body = this._body(d);
       }
@@ -246,8 +324,8 @@
         <path d="M${cx - r + 6} ${cy}l19 -7.5v15z" fill="var(--primary-text-color)"
           stroke="var(--ha-card-background, var(--card-background-color, #fff))" stroke-width="2"/></g>`;
       return `${this._head(d)}<div class="dial"><svg viewBox="0 0 280 150" role="img"
-        aria-label="${fmt(d.value)} ${UNIT}, ${d.level.label}">${arcs}${ticks}${pointer}
-        <text class="num" x="${cx}" y="${cy - 20}" text-anchor="middle">${fmt(d.value)}</text>
+        aria-label="${this._t.num(d.value)} ${UNIT}, ${this._t.levels[d.level.key]}">${arcs}${ticks}${pointer}
+        <text class="num" x="${cx}" y="${cy - 20}" text-anchor="middle">${this._t.num(d.value)}</text>
         <text class="u" x="${cx}" y="${cy}" text-anchor="middle">${UNIT}</text></svg></div>`;
     }
   }
@@ -280,14 +358,14 @@
     _body(d) {
       const pct = (v) => (clamp(v, 0, SCALE_MAX) / SCALE_MAX) * 100;
       return `${this._head(d)}
-        <div><span class="value">${fmt(d.value)}</span><span class="unit">${UNIT}</span></div>
+        <div><span class="value">${this._t.num(d.value)}</span><span class="unit">${UNIT}</span></div>
         <div><div class="bar"><div class="segs">${LEVELS.map(
           (l) => `<div style="flex:${l.to - l.from} 0 0;background:${l.color}"></div>`
         ).join("")}</div><div class="pin" style="left:${pct(d.value).toFixed(2)}%"></div></div>
         <div class="axis">${[0, 250, 500].map((t) => `<span style="left:${pct(t).toFixed(2)}%">${t}</span>`).join("")}</div></div>
         <div class="legend">${LEVELS.map(
           (l) => `<div class="row ${l === d.level ? "on" : ""}"><i style="background:${l.color}"></i>
-            <span>${esc(l.range)}</span><span>${l.label}</span></div>`
+            <span>${esc(l.range)}</span><span>${this._t.levels[l.key]}</span></div>`
         ).join("")}</div>`;
     }
   }
@@ -315,7 +393,7 @@
         <div class="disc ${d.level.key}" style="--c:${c}"><div class="ring"></div>
           <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48.5" fill="${c}" fill-opacity=".14"
             stroke="${c}" stroke-width="3"/><g fill="${c}">${TREFOIL}</g></svg></div>
-        <div><span class="value">${fmt(d.value)}</span><span class="unit">${UNIT}</span></div>
+        <div><span class="value">${this._t.num(d.value)}</span><span class="unit">${UNIT}</span></div>
         ${this._badge(d.level)}`;
     }
   }
@@ -324,7 +402,7 @@
 
   class CompactCard extends BaseCard {
     static size = 1;
-    static noData = "Nincs friss adat";
+    static noData = "noDataShort";
     static grid = { columns: 12, rows: 1, min_columns: 6 };
     static css = `
       ha-card { flex-direction: row; align-items: center; padding: 8px 14px 8px 10px; min-height: 56px; }
@@ -346,8 +424,8 @@
     _body(d) {
       return `<div class="ico" style="background:${d.level.color}"><svg viewBox="0 0 100 100" fill="${d.level.ink}"
           aria-hidden="true">${TREFOIL}</svg></div>
-        <div class="title"><div class="name">${esc(d.name)}</div><div class="sub">${d.level.label}</div></div>
-        <div class="num"><span class="value">${fmt(d.value)}</span><span class="unit">${UNIT}</span></div>`;
+        <div class="title"><div class="name">${esc(d.name)}</div><div class="sub">${this._t.levels[d.level.key]}</div></div>
+        <div class="num"><span class="value">${this._t.num(d.value)}</span><span class="unit">${UNIT}</span></div>`;
     }
   }
 
@@ -377,10 +455,7 @@
         selector: {
           select: {
             mode: "dropdown",
-            options: [
-              { value: "12", label: "12 óra" }, { value: "24", label: "24 óra" }, { value: "72", label: "3 nap" },
-              { value: "168", label: "7 nap" }, { value: "720", label: "30 nap" },
-            ],
+            options: Object.entries(currentText(formLanguage).hours).map(([value, label]) => ({ value, label })),
           },
         },
       });
@@ -411,9 +486,9 @@
     }
 
     _body(d) {
-      return `${this._head(d)}<div class="now"><div><span class="value">${fmt(d.value)}</span>
+      return `${this._head(d)}<div class="now"><div><span class="value">${this._t.num(d.value)}</span>
         <span class="unit">${UNIT}</span></div><div class="stats"></div></div>
-        <div class="plot"><svg></svg><div class="tip" hidden></div><div class="msg">Előzmények betöltése…</div></div>`;
+        <div class="plot"><svg></svg><div class="tip" hidden></div><div class="msg">${this._t.loading}</div></div>`;
     }
 
     _after(d) {
@@ -436,7 +511,7 @@
         points = this._hours > 72 ? await this._statistics(id, start) : await this._history(id, start, end);
       } catch (err) {
         console.error("hattersugarzas-history-card", err);
-        if (token === this._token) this._message("Az előzmények nem tölthetők be.");
+        if (token === this._token) this._message(this._t.loadError);
         return;
       }
       if (token !== this._token) return;
@@ -486,13 +561,13 @@
       const w = plot.clientWidth, h = plot.clientHeight;
       if (!w) return;
       const vals = data.points.filter((p) => p[1] !== null).map((p) => p[1]);
-      if (vals.length < 2) return this._message("Még nincs elég előzmény, a grafikon a mérésekkel együtt épül fel.");
+      if (vals.length < 2) return this._message(this._t.noHistory);
       this._message("");
 
       const min = Math.min(...vals), max = Math.max(...vals);
       const avg = this._average(data.points);
       this.shadowRoot.querySelector(".stats").innerHTML =
-        `<span>Min. <b>${fmt(min)}</b></span><span>Átlag <b>${fmt(avg)}</b></span><span>Max. <b>${fmt(max)}</b></span>`;
+        `<span>${this._t.min} <b>${this._t.num(min)}</b></span><span>${this._t.avg} <b>${this._t.num(avg)}</b></span><span>${this._t.max} <b>${this._t.num(max)}</b></span>`;
 
       // Legalább 40 nSv/h tartomány, hogy a szokásos ingadozás ne tűnjön kiugrásnak.
       const pad = Math.max((max - min) * 0.12, (40 - (max - min)) / 2, 0);
@@ -512,7 +587,7 @@
       for (const l of LEVELS.slice(1)) {
         if (l.from <= lo || l.from >= hi) continue;
         svg += `<line x1="${box.l}" x2="${box.r}" y1="${y(l.from)}" y2="${y(l.from)}" stroke="${l.color}"
-          stroke-width="1.5" stroke-dasharray="5 4"/><text class="lim" x="${box.l + 4}" y="${y(l.from) - 5}">${l.label}: ${l.from}</text>`;
+          stroke-width="1.5" stroke-dasharray="5 4"/><text class="lim" x="${box.l + 4}" y="${y(l.from) - 5}">${this._t.levels[l.key]}: ${l.from}</text>`;
       }
       svg += this._timeAxis(x, box, h, data);
 
@@ -561,7 +636,7 @@
 
     _timeAxis(x, box, h, data) {
       const days = this._hours > 48;
-      const f = new Intl.DateTimeFormat("hu-HU", days ? { month: "short", day: "numeric" } : { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+      const f = new Intl.DateTimeFormat(this._t.locale, days ? { month: "short", day: "numeric" } : { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
       const count = clamp(Math.floor((box.r - box.l) / 60), 2, 8);
       const size = [1, 2, 3, 4, 6, 8, 12, 24, 48, 72, 120, 168, 720, 2160].find((s) => this._hours / s <= count) || 8760;
       const d = new Date(data.start);
@@ -601,25 +676,25 @@
       dot.setAttribute("cy", y(best[1]));
       dot.setAttribute("fill", levelFor(best[1]).color);
       tip.hidden = false;
-      tip.textContent = `${timeFmt.format(best[0])} – ${fmt(best[1])} ${UNIT}`;
+      tip.textContent = `${this._t.time.format(best[0])} – ${this._t.num(best[1])} ${UNIT}`;
       tip.style.left = `${clamp(bx - tip.offsetWidth / 2, 0, w - tip.offsetWidth)}px`;
     }
   }
 
   /* ---------- Regisztráció ---------- */
 
-  const CARDS = [
-    ["hattersugarzas-gauge-card", GaugeCard, "Háttérsugárzás – műszer", "Félköríves műszer a három színzónával."],
-    ["hattersugarzas-scale-card", ScaleCard, "Háttérsugárzás – színskála", "Vízszintes skála a hivatalos színkódok magyarázatával."],
-    ["hattersugarzas-symbol-card", SymbolCard, "Háttérsugárzás – sugárjel", "Nagy sugárjel, amely a szint színére vált."],
-    ["hattersugarzas-history-card", HistoryCard, "Háttérsugárzás – idősor", "Grafikon 12 órától 30 napig, minimummal, átlaggal, maximummal."],
-    ["hattersugarzas-compact-card", CompactCard, "Háttérsugárzás – kompakt", "Egysoros kártya."],
-  ];
+  const CARDS = { gauge: GaugeCard, scale: ScaleCard, symbol: SymbolCard, history: HistoryCard, compact: CompactCard };
+  const typeOf = (key) => `${PLATFORM}-${key}-card`;
+
   window.customCards = window.customCards || [];
-  for (const [type, , name, description] of CARDS) {
+  for (const key of Object.keys(CARDS)) {
+    const type = typeOf(key);
     if (window.customCards.some((c) => c.type === type)) continue;
     window.customCards.push({
-      type, name, description, preview: true,
+      type, preview: true,
+      // A kártyaválasztó megnyitásakor dől el, hogy az integráció nyelve éppen mi.
+      get name() { return currentText().cards[key][0]; },
+      get description() { return currentText().cards[key][1]; },
       // A kártyaválasztó „Entitás szerint” füle ebből tudja, hogy a szenzorainkhoz ezt a kártyát ajánlja.
       getEntitySuggestion: (hass, id) =>
         hass.entities?.[id]?.platform === PLATFORM
@@ -630,8 +705,8 @@
   // A felület indulás közben lecseréli a customElements nyilvántartást. Ami előtte
   // kerül bele, azt később nem találja („Konfigurációs hiba”), ezért megvárjuk.
   customElements.whenDefined("home-assistant").then(() => {
-    for (const [type, cls] of CARDS) {
-      if (!window.customElements.get(type)) window.customElements.define(type, cls);
+    for (const [key, cls] of Object.entries(CARDS)) {
+      if (!window.customElements.get(typeOf(key))) window.customElements.define(typeOf(key), cls);
     }
   });
 })();
