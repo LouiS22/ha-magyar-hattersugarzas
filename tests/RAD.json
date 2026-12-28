@@ -1,0 +1,18 @@
+{"errorCode":0,"errorMessage":"OK","data":[
+{"id":"189","name":"HU0101","operator":"BM OKF","location":"Rétság","countyCode":"NOG","lat":"47,9241","long":"19,1302","active":"true","lastMeasurementTime":"2026-12-28 08:10:00","lastMeasurement":"126.45"},
+{"id":"296","name":"HU0104","operator":"BM OKF","location":"Ózd","countyCode":"BAZ","lat":"48.2169","long":"20.2722","active":"true","lastMeasurementTime":"2026-12-28 08:10:00","lastMeasurement":"98.8"},
+{"id":"195","name":"HU0118","operator":"BM OKF","location":"Veszprém","countyCode":"VES","lat":"47,1058","long":"17,9308","active":"true","lastMeasurementTime":"2026-12-28 08:00:00","lastMeasurement":"119.14"},
+{"id":"196","name":"HU0120","operator":"BM OKF","location":"Budapest XIV. ker. OKF","countyCode":"BUD","lat":"47,5075","long":"19,1192","active":"true","lastMeasurementTime":"2026-12-28 08:10:00","lastMeasurement":"92.64"},
+{"id":"814","name":"HU0138","operator":"BM OKF","location":"Berettyóújfalu ","countyCode":"HAB","lat":"47.213777","long":"21.541001","active":"true","lastMeasurementTime":"2026-12-28 08:00:00","lastMeasurement":"97.24"},
+{"id":"860","name":"HU0151","operator":"BM OKF","location":"Barcs","countyCode":"SZB","lat":"45.9666","long":"17.4588","active":"true","lastMeasurementTime":"2026-12-28 08:10:00","lastMeasurement":"105.63"},
+{"id":"812","name":"HU0205","operator":"RHK","location":"Bátaapáti - Udvar","countyCode":"VAS","lat":"46.21779","long":"18.611971","active":"true","lastMeasurementTime":"2021-08-25 10:30:00","lastMeasurement":"100.37"},
+{"id":"342","name":"HU0211","operator":"KIM","location":"Budapest BME","countyCode":"BUD","lat":"47.47894","long":"19.05848","active":"true","lastMeasurementTime":"2026-12-21 19:10:00","lastMeasurement":"84.26"},
+{"id":"345","name":"HU0214","operator":"KIM","location":"Debrecen","countyCode":"HAB","lat":"47.54427","long":"21.6243","active":"true","lastMeasurementTime":"2026-12-28 07:54:00","lastMeasurement":"95.6919"},
+{"id":"854","name":"HU0216","operator":"KIM","location":"Kaposvár","countyCode":"SZB","lat":"46.3823","long":"17.8254","active":"true","lastMeasurementTime":null,"lastMeasurement":null},
+{"id":"352","name":"HU0221","operator":"KIM","location":"Veszprém","countyCode":"VES","lat":"47.085559","long":"17.90224","active":"true","lastMeasurementTime":"2026-12-28 06:47:00","lastMeasurement":"72.3"},
+{"id":"199","name":"HU0303","operator":"HM","location":"Veszprém","countyCode":"VES","lat":"47,12","long":"17,92","active":"true","lastMeasurementTime":"2026-12-28 07:50:00","lastMeasurement":"76.4"},
+{"id":"216","name":"HU0332","operator":"HM","location":"Zalaegerszeg","countyCode":"ZAL","lat":"46,83","long":"16,82","active":"false","lastMeasurementTime":"2024-06-11 11:50:00","lastMeasurement":"88.2"},
+{"id":"222","name":"HU0339","operator":"HM","location":"Budapest XI. ker. (Őrezred)","countyCode":"BUD","lat":"47,4780","long":"19,0237","active":"true","lastMeasurementTime":"2026-12-28 07:50:00","lastMeasurement":"87"},
+{"id":"246","name":"HU0412","operator":"OMSZ","location":"Pécs \/ Pogány RK","countyCode":"BAR","lat":"46,0050","long":"18,2320","active":"true","lastMeasurementTime":"2026-09-28 14:30:00","lastMeasurement":"123"},
+{"id":"263","name":"HU0500","operator":"PA Zrt.","location":"PAKS A1","countyCode":"TOL","lat":"46,591","long":"18,8532","active":"true","lastMeasurementTime":"2026-12-28 08:00:00","lastMeasurement":"66.9"}
+]}

@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Select a monitoring station",
+        "description": "Choose the location whose background radiation should be shown. The preselected station is the one nearest to your home. The operator is shown in brackets.",
+        "data": { "station_id": "Location" }
+      }
+    },
+    "abort": {
+      "already_configured": "This location is already set up.",
+      "cannot_connect": "The disaster management data feed is not reachable. Try again later.",
+      "no_stations": "There are no more stations with recent measurements."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "radiation": { "name": "Background radiation" },
+      "level": {
+        "name": "Radiation level",
+        "state": { "normal": "Normal", "warning": "Warning", "alert": "Alert" }
+      },
+      "measured_at": { "name": "Measured at" }
+    }
+  }
+}

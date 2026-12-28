@@ -1,0 +1,18 @@
+{
+  "domain": "hattersugarzas",
+  "name": "Háttérsugárzás Magyarország",
+  "codeowners": [
+    "@LouiS22"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http"
+  ],
+  "documentation": "https://github.com/LouiS22/ha-magyar-hattersugarzas",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/LouiS22/ha-magyar-hattersugarzas/issues",
+  "requirements": [],
+  "version": "1.0.0"
+}

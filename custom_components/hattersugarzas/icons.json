@@ -1,0 +1,12 @@
+{
+  "entity": {
+    "sensor": {
+      "radiation": { "default": "mdi:radioactive" },
+      "level": {
+        "default": "mdi:shield-check",
+        "state": { "warning": "mdi:alert", "alert": "mdi:alarm-light" }
+      },
+      "measured_at": { "default": "mdi:clock-outline" }
+    }
+  }
+}

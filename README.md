@@ -1,2 +1,109 @@
-# ha-magyar-hattersugarzas
-Magyarországi háttérsugárzási adatok Home Assistanthoz, öt grafikus kártyával
+# Háttérsugárzás Magyarország – Home Assistant
+
+Egy kiválasztott magyar mérőállomás háttérsugárzási adatát hozza be a Home Assistantba, öt grafikus kártyával. Az adatok a [katasztrófavédelem aktuális adatsorából](https://www.katasztrofavedelem.hu/modules/hattersugarzas/aktualis_adatsor) származnak. API-kulcs nem kell.
+
+![A kártyák sötét és világos témában](docs/kartyak.webp)
+
+*Mintaadatok: a grafikonok előzménye és a barcsi 322 nSv/h nem valós mérés.*
+
+## Telepítés
+
+Home Assistant 2026.2 vagy újabb kell hozzá.
+
+### HACS-szal
+
+1. HACS > ⋮ > **Egyéni tárolók**: add hozzá ezt a címet: `https://github.com/LouiS22/ha-magyar-hattersugarzas`, típusa **Integráció**.
+2. Keresd meg a **Háttérsugárzás Magyarország** bejegyzést, és töltsd le.
+3. Indítsd újra a Home Assistantot.
+
+### Kézzel
+
+Másold a `custom_components/hattersugarzas` mappát a konfigurációs mappád `custom_components` könyvtárába, majd indítsd újra a Home Assistantot.
+
+## Beállítás
+
+1. **Beállítások > Eszközök és szolgáltatások > Integráció hozzáadása > Háttérsugárzás Magyarország**.
+2. Válaszd ki a helyszínt a legördülő menüből.
+3. **Frissítsd az oldalt**: számítógépen Ctrl+F5, telefonon zárd be teljesen, majd nyisd meg újra az alkalmazást.
+4. A műszerfalon a **Kártya hozzáadása** alatt keress a „háttérsugárzás” szóra.
+
+<img src="docs/helyszin.webp" width="320" alt="A helyszín kiválasztása legördülő menüből">
+
+A listában azok az állomások szerepelnek, amelyek az elmúlt 24 órában küldtek adatot.
+Több településen több üzemeltető is mér, ezért áll a név után zárójelben az üzemeltető.
+Másik helyszínhez add hozzá újra az integrációt, a régit pedig szükség esetén töröld.
+
+## Szenzorok
+
+| Szenzor | Tartalom |
+|---|---|
+| Háttérsugárzás | mért érték, nSv/h |
+| Sugárzási szint | `normal`, `warning` vagy `alert` (Normál érték, Figyelmeztetés, Riasztás) |
+| Mérés időpontja | az állomás utolsó mérése |
+
+Az adat 10 percenként frissül. A 24 óránál régebbi mérés nem jelenik meg aktuális értékként,
+ilyenkor a szenzor „nem elérhető”.
+
+## Színkódok (az adatforrás szerint)
+
+| Szín | Érték | Jelentés |
+|---|---|---|
+| Zöld `#008000` | 0 – 250 nSv/h | Normál érték |
+| Narancs `#ff8000` | 250 – 500 nSv/h | Figyelmeztetés |
+| Piros `#ff0000` | 500 nSv/h felett | Riasztás |
+
+## Kártyák
+
+A kártyák az irányítópult kártyaválasztójában „Háttérsugárzás” néven találhatók.
+Erőforrást nem kell külön felvenni.
+
+| Kártya | Típus |
+|---|---|
+| Műszer | `custom:hattersugarzas-gauge-card` |
+| Színskála | `custom:hattersugarzas-scale-card` |
+| Sugárjel | `custom:hattersugarzas-symbol-card` |
+| Idősor | `custom:hattersugarzas-history-card` |
+| Kompakt | `custom:hattersugarzas-compact-card` |
+
+```yaml
+type: custom:hattersugarzas-history-card
+entity: sensor.veszprem_hm_hattersugarzas  # elhagyható, ha egy helyszín van beállítva
+name: Otthon                               # elhagyható
+hours: "24"                                # csak az idősornál: 12, 24, 72, 168 vagy 720
+```
+
+Az idősor a Home Assistant saját előzményeiből épül, ezért a telepítés után fokozatosan telik meg.
+
+## Automatizálás riasztásra
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: sensor.veszprem_hm_sugarzasi_szint
+    to: ["warning", "alert"]
+actions:
+  - action: notify.notify
+    data:
+      message: "Megemelkedett háttérsugárzás: {{ states('sensor.veszprem_hm_hattersugarzas') }} nSv/h"
+```
+
+## Jó tudni
+
+- A forrás nem jelöl időzónát. Az integráció ugyanazt az időpontot mutatja, mint a hivatalos oldal.
+- Az integrációnak Home Assistant 2026.3-tól jelenik meg saját ikonja.
+- Veszélyhelyzetben a hatóságok tájékoztatása az irányadó.
+
+## Változások
+
+A változatok leírása a [kiadási naplóban](CHANGELOG.md) olvasható.
+
+## Tesztek
+
+```
+pip install pytest-homeassistant-custom-component home-assistant-frontend
+python -m pytest
+```
+
+---
+
+Nem hivatalos projekt, nem áll kapcsolatban a katasztrófavédelemmel. Licenc: [MIT](LICENSE).
