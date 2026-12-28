@@ -22,6 +22,9 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.data_entry_flow import FlowResultType
 
 RAW = (Path(__file__).parent / "RAD.json").read_text(encoding="utf-8")
+VERSION = json.loads(
+    (Path(__file__).parents[1] / "custom_components/hattersugarzas/manifest.json").read_text(encoding="utf-8")
+)["version"]
 NOW = "2026-12-28T09:12:00+00:00"
 VALUE = "sensor.veszprem_hm_hattersugarzas"
 
@@ -136,7 +139,7 @@ async def test_sensors(hass, _setup):
     )
     assert len(hass.states.async_all("sensor")) == 3
     _setup.assert_called_once_with(
-        hass, "/hattersugarzas/hattersugarzas-cards.js?v=1.0.0"
+        hass, f"/hattersugarzas/hattersugarzas-cards.js?v={VERSION}"
     )
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert entry.state is ConfigEntryState.NOT_LOADED

@@ -1,3 +1,5 @@
+<img src="docs/ikon.svg" width="96" align="right" alt="Magyarország térképe sugárjellel és színskálával">
+
 # Háttérsugárzás Magyarország – Home Assistant
 
 Egy kiválasztott magyar mérőállomás háttérsugárzási adatát hozza be a Home Assistantba, öt grafikus kártyával. Az adatok a [katasztrófavédelem aktuális adatsorából](https://www.katasztrofavedelem.hu/modules/hattersugarzas/aktualis_adatsor) származnak. API-kulcs nem kell.

@@ -1,5 +1,13 @@
 # Kiadási napló
 
+## 1.0.1 (2026-12-28)
+
+### Változások
+
+- Új ikon: Magyarország térképe sugárjellel és az adatforrás színskálájával. Home Assistant 2026.3-tól jelenik meg.
+
+A szenzorok és a kártyák működése nem változik.
+
 ## 1.0.0 (2026-12-28)
 
 Az első nyilvános kiadás.
