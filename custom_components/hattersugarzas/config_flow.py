@@ -1,8 +1,8 @@
-"""Beállítás a felületről: előbb a nyelv, majd a mérőállomás.
+"""Beállítás a felületről: előbb a nyelv, majd a mérőállomás és a gyakoriság.
 
 A Home Assistant a saját nyelvén keresi ki a szövegeket. Hogy a választott
-nyelv ettől függetlenül érvényesüljön, az állomásválasztó lépésnek nyelvenként
-külön azonosítója van, és mindkét fordítási fájl mindkét nyelvet tartalmazza.
+nyelv ettől függetlenül érvényesüljön, a további lépéseknek nyelvenként külön
+azonosítójuk van, és mindkét fordítási fájl mindkét nyelvet tartalmazza.
 """
 
 from __future__ import annotations
@@ -20,6 +20,9 @@ from homeassistant.config_entries import (
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -34,29 +37,48 @@ from .const import (
     CONF_LOCATION,
     CONF_OPERATOR,
     CONF_STATION_ID,
+    CONF_UPDATE_HOURS,
     DEFAULT_LANGUAGE,
+    DEFAULT_UPDATE_HOURS,
     DOMAIN,
     LANGUAGES,
+    MAX_UPDATE_HOURS,
+    MIN_UPDATE_HOURS,
 )
-from .coordinator import HattersugarzasConfigEntry, language_of
+from .coordinator import HattersugarzasConfigEntry, language_of, update_hours_of
 
 _LOGGER = logging.getLogger(__name__)
 
 
-def _language_schema(default: str) -> vol.Schema:
-    return vol.Schema(
-        {
-            vol.Required(CONF_LANGUAGE, default=default): SelectSelector(
-                SelectSelectorConfig(
-                    mode=SelectSelectorMode.LIST,
-                    options=[
-                        SelectOptionDict(value=code, label=name)
-                        for code, name in LANGUAGES.items()
-                    ],
-                )
+def _language_field(default: str) -> dict[vol.Marker, Any]:
+    return {
+        vol.Required(CONF_LANGUAGE, default=default): SelectSelector(
+            SelectSelectorConfig(
+                mode=SelectSelectorMode.LIST,
+                options=[
+                    SelectOptionDict(value=code, label=name)
+                    for code, name in LANGUAGES.items()
+                ],
             )
-        }
-    )
+        )
+    }
+
+
+def _hours_field(default: int) -> dict[vol.Marker, Any]:
+    return {
+        vol.Required(CONF_UPDATE_HOURS, default=default): vol.All(
+            NumberSelector(
+                NumberSelectorConfig(
+                    min=MIN_UPDATE_HOURS,
+                    max=MAX_UPDATE_HOURS,
+                    step=1,
+                    unit_of_measurement="h",
+                    mode=NumberSelectorMode.SLIDER,
+                )
+            ),
+            vol.Coerce(int),
+        )
+    }
 
 
 class HattersugarzasConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -73,7 +95,7 @@ class HattersugarzasConfigFlow(ConfigFlow, domain=DOMAIN):
     def async_get_options_flow(
         config_entry: HattersugarzasConfigEntry,
     ) -> HattersugarzasOptionsFlow:
-        """A nyelv későbbi módosítása."""
+        """A nyelv és a gyakoriság későbbi módosítása."""
         return HattersugarzasOptionsFlow()
 
     async def async_step_user(
@@ -84,7 +106,7 @@ class HattersugarzasConfigFlow(ConfigFlow, domain=DOMAIN):
             self._language = user_input[CONF_LANGUAGE]
             return await self._station_step()
         return self.async_show_form(
-            step_id="user", data_schema=_language_schema(DEFAULT_LANGUAGE)
+            step_id="user", data_schema=vol.Schema(_language_field(DEFAULT_LANGUAGE))
         )
 
     async def async_step_station_hu(
@@ -117,7 +139,10 @@ class HattersugarzasConfigFlow(ConfigFlow, domain=DOMAIN):
                     CONF_LOCATION: station.location,
                     CONF_OPERATOR: station.operator,
                 },
-                options={CONF_LANGUAGE: self._language},
+                options={
+                    CONF_LANGUAGE: self._language,
+                    CONF_UPDATE_HOURS: user_input[CONF_UPDATE_HOURS],
+                },
             )
 
         try:
@@ -152,7 +177,8 @@ class HattersugarzasConfigFlow(ConfigFlow, domain=DOMAIN):
                                 for s in sorted(self._stations.values(), key=sort_key)
                             ],
                         )
-                    )
+                    ),
+                    **_hours_field(DEFAULT_UPDATE_HOURS),
                 }
             ),
         )
@@ -175,15 +201,38 @@ class HattersugarzasConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class HattersugarzasOptionsFlow(OptionsFlowWithReload):
-    """A nyelv módosítása az integráció fogaskerék ikonjával."""
+    """A nyelv és a gyakoriság módosítása az integráció fogaskerék ikonjával."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Nyelvválasztás."""
+        """A jelenleg beállított nyelvű űrlap megnyitása."""
+        return self._settings_step()
+
+    async def async_step_settings_hu(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Beállítások magyarul."""
+        return self._settings_step(user_input)
+
+    async def async_step_settings_en(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Beállítások angolul."""
+        return self._settings_step(user_input)
+
+    def _settings_step(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         if user_input is not None:
             return self.async_create_entry(data=user_input)
+        options = self.config_entry.options
         return self.async_show_form(
-            step_id="init",
-            data_schema=_language_schema(language_of(self.config_entry.options)),
+            step_id=f"settings_{language_of(options)}",
+            data_schema=vol.Schema(
+                {
+                    **_language_field(language_of(options)),
+                    **_hours_field(update_hours_of(options)),
+                }
+            ),
         )

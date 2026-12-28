@@ -12,14 +12,22 @@
         "title": "Mérőállomás kiválasztása",
         "description": "Válaszd ki, melyik helyszín háttérsugárzási adata jelenjen meg. Az előre kiválasztott állomás az otthonodhoz legközelebbi. A név utáni zárójelben az üzemeltető szerepel.",
         "data": {
-          "station_id": "Helyszín"
+          "station_id": "Helyszín",
+          "update_hours": "Frissítés keresése ennyi óránként"
+        },
+        "data_description": {
+          "update_hours": "1 és 24 óra között. Újraindításkor nincs külön lekérdezés, az utolsó mérés látszik."
         }
       },
       "station_en": {
         "title": "Select a monitoring station",
         "description": "Choose the location whose background radiation should be shown. The preselected station is the one nearest to your home. The operator is shown in brackets.",
         "data": {
-          "station_id": "Location"
+          "station_id": "Location",
+          "update_hours": "Check for updates every … hours"
+        },
+        "data_description": {
+          "update_hours": "Between 1 and 24 hours. Restarting does not trigger a check; the last measurement is shown."
         }
       }
     },
@@ -38,11 +46,26 @@
   },
   "options": {
     "step": {
-      "init": {
-        "title": "Nyelv / Language",
-        "description": "A kártyák, a szenzorok és a beállítások nyelve. Nem függ a Home Assistant nyelvétől.\n\nThe language of the cards, the sensors and the settings. It does not depend on the language of Home Assistant.",
+      "settings_hu": {
+        "title": "Beállítások",
         "data": {
-          "language": "Nyelv / Language"
+          "language": "Nyelv / Language",
+          "update_hours": "Frissítés keresése ennyi óránként"
+        },
+        "data_description": {
+          "language": "A kártyák, a szenzorok és a beállítások nyelve.",
+          "update_hours": "1 és 24 óra között. Újraindításkor nincs külön lekérdezés, az utolsó mérés látszik."
+        }
+      },
+      "settings_en": {
+        "title": "Settings",
+        "data": {
+          "language": "Nyelv / Language",
+          "update_hours": "Check for updates every … hours"
+        },
+        "data_description": {
+          "language": "The language of the cards, the sensors and the settings.",
+          "update_hours": "Between 1 and 24 hours. Restarting does not trigger a check; the last measurement is shown."
         }
       }
     }
@@ -77,6 +100,14 @@
       "measured_at_en": {
         "name": "Measured at"
       }
+    },
+    "binary_sensor": {
+      "stale_hu": {
+        "name": "Elavult adat"
+      },
+      "stale_en": {
+        "name": "Outdated data"
+      }
     }
   },
   "exceptions": {
@@ -97,6 +128,16 @@
     },
     "station_missing_en": {
       "message": "The selected station is missing from the data feed."
+    }
+  },
+  "issues": {
+    "stale_hu": {
+      "title": "{station}: 24 órán túl nincs új háttérsugárzási adat",
+      "description": "A(z) {station} állomásról 24 órán túl sem érkezett új mérés. Az utolsó mérés ideje: {measured_at}. Addig ez az érték látszik.\n\nLehet, hogy az állomás nem küld adatot, vagy az adatforrás nem érhető el. A jelzés magától eltűnik, amint új mérés érkezik."
+    },
+    "stale_en": {
+      "title": "{station}: no new background radiation data for over 24 hours",
+      "description": "No new measurement has arrived from {station} for over 24 hours. Last measurement: {measured_at}. This value is shown until then.\n\nThe station may not be sending data, or the data source may be unavailable. This notice disappears as soon as a new measurement arrives."
     }
   }
 }

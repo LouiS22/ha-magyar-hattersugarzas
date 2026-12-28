@@ -30,7 +30,7 @@
       levels: { normal: "Normál érték", warning: "Figyelmeztetés", alert: "Riasztás" },
       radiation: "Háttérsugárzás",
       measured: (time) => `Mérés: ${time}`,
-      hoursAgo: (h) => `${h} órája`,
+      stale: "24 órán túl nincs új mérés",
       noData: "Jelenleg nincs friss mérési adat erről a helyszínről.",
       noDataShort: "Nincs friss adat",
       noStation: "Nincs beállított helyszín. Vedd fel a „Háttérsugárzás Magyarország” integrációt, vagy válaszd ki a helyszín szenzorát a kártya beállításai között.",
@@ -54,7 +54,7 @@
       levels: { normal: "Normal", warning: "Warning", alert: "Alert" },
       radiation: "Background radiation",
       measured: (time) => `Measured: ${time}`,
-      hoursAgo: (h) => `${h} hours ago`,
+      stale: "No new data for over 24 hours",
       noData: "There is no recent measurement from this location.",
       noDataShort: "No recent data",
       noStation: "No location is set up. Add the “Háttérsugárzás Magyarország” integration, or select the location's sensor in the card settings.",
@@ -142,7 +142,9 @@
     .badge ha-icon { --mdc-icon-size: 16px; display: inline-flex; }
     .value { font-size: 40px; font-weight: 600; line-height: 1; }
     .unit { font-size: 14px; font-weight: 400; color: var(--secondary-text-color); margin-left: 4px; }
-    .old { color: var(--primary-text-color); font-weight: 600; }
+    .stale { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 6px; font-size: 13px; font-weight: 600;
+      line-height: 1.3; background: var(--secondary-background-color); color: var(--primary-text-color); }
+    .stale ha-icon { --mdc-icon-size: 18px; display: inline-flex; flex: none; }
     .empty { padding: 12px 0; color: var(--secondary-text-color); line-height: 1.45; }
     svg { display: block; }
     svg text { fill: var(--secondary-text-color); font-family: inherit; }
@@ -224,15 +226,19 @@
         level: levelFor(value),
         name: this._config.name || attrs.station || device?.name || this._t.radiation,
         operator: attrs.operator,
+        stale: attrs.stale === true,
         date: date && !isNaN(date) ? date : undefined,
       };
     }
 
     _time(d) {
       if (!d.date) return "";
-      const hours = Math.floor((Date.now() - d.date) / 36e5);
-      const old = hours >= 6 ? ` <span class="old">(${this._t.hoursAgo(hours)})</span>` : "";
-      return `${this._t.measured(esc(this._t.time.format(d.date)))}${old}`;
+      return this._t.measured(esc(this._t.time.format(d.date)));
+    }
+
+    /** Jelzés, ha 24 órán túl sem érkezett új mérés; a feltételt az integráció számolja. */
+    _stale(d) {
+      return d.stale ? `<div class="stale"><ha-icon icon="mdi:clock-alert-outline"></ha-icon>${this._t.stale}</div>` : "";
     }
 
     _badge(level) {
@@ -243,7 +249,7 @@
     _head(d) {
       const sub = [d.operator && esc(d.operator), this._time(d)].filter(Boolean).join(" · ");
       return `<div class="head"><div class="title"><div class="name">${esc(d.name)}</div>
-        <div class="sub">${sub}</div></div>${d.ok ? this._badge(d.level) : ""}</div>`;
+        <div class="sub">${sub}</div></div>${d.ok ? this._badge(d.level) : ""}</div>${this._stale(d)}`;
     }
 
     _render(d) {
@@ -389,7 +395,7 @@
     _body(d) {
       const c = d.level.color;
       const sub = [d.operator && esc(d.operator), this._time(d)].filter(Boolean).join(" · ");
-      return `<div class="title"><div class="name">${esc(d.name)}</div><div class="sub">${sub}</div></div>
+      return `<div class="title"><div class="name">${esc(d.name)}</div><div class="sub">${sub}</div></div>${this._stale(d)}
         <div class="disc ${d.level.key}" style="--c:${c}"><div class="ring"></div>
           <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48.5" fill="${c}" fill-opacity=".14"
             stroke="${c}" stroke-width="3"/><g fill="${c}">${TREFOIL}</g></svg></div>
@@ -424,7 +430,7 @@
     _body(d) {
       return `<div class="ico" style="background:${d.level.color}"><svg viewBox="0 0 100 100" fill="${d.level.ink}"
           aria-hidden="true">${TREFOIL}</svg></div>
-        <div class="title"><div class="name">${esc(d.name)}</div><div class="sub">${this._t.levels[d.level.key]}</div></div>
+        <div class="title"><div class="name">${esc(d.name)}</div><div class="sub">${d.stale ? this._t.stale : this._t.levels[d.level.key]}</div></div>
         <div class="num"><span class="value">${this._t.num(d.value)}</span><span class="unit">${UNIT}</span></div>`;
     }
   }

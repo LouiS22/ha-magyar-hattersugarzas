@@ -12,24 +12,12 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.typing import StateType
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
-from homeassistant.util import dt as dt_util
 
-from .const import (
-    ATTRIBUTIONS,
-    CONF_STATION_ID,
-    DOMAIN,
-    LEVEL_COLORS,
-    LEVELS,
-    MODELS,
-    SOURCE_URL,
-    UNIT,
-    level_for,
-)
-from .coordinator import HattersugarzasConfigEntry, HattersugarzasCoordinator
+from .const import LEVEL_COLORS, LEVELS, UNIT, level_for
+from .coordinator import HattersugarzasConfigEntry
+from .entity import HattersugarzasEntity
 
 PARALLEL_UPDATES = 0
 
@@ -67,46 +55,7 @@ async def async_setup_entry(
     )
 
 
-class HattersugarzasEntity(CoordinatorEntity[HattersugarzasCoordinator], SensorEntity):
-    """Közös alap."""
-
-    _attr_has_entity_name = True
-
-    def __init__(
-        self,
-        coordinator: HattersugarzasCoordinator,
-        description: SensorEntityDescription,
-    ) -> None:
-        super().__init__(coordinator)
-        self.entity_description = description
-        language = coordinator.language
-        # Nyelvenként külön fordítási kulcs: így a név és a szint a választott
-        # nyelven jelenik meg, akármilyen nyelvű a Home Assistant.
-        self._attr_translation_key = f"{description.key}_{language}"
-        self._attr_attribution = ATTRIBUTIONS[language]
-        entry = coordinator.config_entry
-        station_id = entry.data[CONF_STATION_ID]
-        self._attr_unique_id = f"{station_id}_{description.key}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, station_id)},
-            name=entry.title,
-            manufacturer=coordinator.data.operator or None,
-            model=MODELS[language],
-            serial_number=coordinator.data.code,
-            entry_type=DeviceEntryType.SERVICE,
-            configuration_url=SOURCE_URL,
-        )
-
-
-class FreshEntity(HattersugarzasEntity):
-    """Csak 24 óránál nem régebbi mérésnél elérhető."""
-
-    @property
-    def available(self) -> bool:
-        return super().available and self.coordinator.data.is_fresh(dt_util.utcnow())
-
-
-class RadiationSensor(FreshEntity):
+class RadiationSensor(HattersugarzasEntity, SensorEntity):
     """A háttérsugárzás dózisteljesítménye."""
 
     @property
@@ -126,10 +75,11 @@ class RadiationSensor(FreshEntity):
             ),
             "level": level,
             "level_color": LEVEL_COLORS.get(level),
+            "stale": self.coordinator.stale,
         }
 
 
-class LevelSensor(FreshEntity):
+class LevelSensor(HattersugarzasEntity, SensorEntity):
     """Normál érték / Figyelmeztetés / Riasztás."""
 
     @property
@@ -138,7 +88,7 @@ class LevelSensor(FreshEntity):
         return None if value is None else level_for(value)
 
 
-class MeasuredAtSensor(HattersugarzasEntity):
+class MeasuredAtSensor(HattersugarzasEntity, SensorEntity):
     """A legutóbbi mérés időpontja; régi adatnál is látszik."""
 
     @property

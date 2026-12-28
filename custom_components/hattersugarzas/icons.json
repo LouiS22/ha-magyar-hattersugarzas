@@ -1,5 +1,19 @@
 {
   "entity": {
+    "binary_sensor": {
+      "stale_hu": {
+        "default": "mdi:clock-check-outline",
+        "state": {
+          "on": "mdi:clock-alert-outline"
+        }
+      },
+      "stale_en": {
+        "default": "mdi:clock-check-outline",
+        "state": {
+          "on": "mdi:clock-alert-outline"
+        }
+      }
+    },
     "sensor": {
       "radiation_hu": {
         "default": "mdi:radioactive"

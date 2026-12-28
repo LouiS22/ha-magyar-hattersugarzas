@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime
 import json
 import math
@@ -48,6 +48,24 @@ class Station:
             self.value is not None
             and self.measured_at is not None
             and now - self.measured_at <= MAX_AGE
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        """Tárolható alak."""
+        return {
+            **asdict(self),
+            "measured_at": self.measured_at.isoformat() if self.measured_at else None,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Station:
+        """Visszaolvasás a tárolt alakból."""
+        measured = data["measured_at"]
+        return cls(
+            **{
+                **data,
+                "measured_at": datetime.fromisoformat(measured) if measured else None,
+            }
         )
 
 

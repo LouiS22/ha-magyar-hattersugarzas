@@ -1,5 +1,25 @@
 # Kiadási napló
 
+## 1.1.0 (2026-12-28)
+
+Beállítható, milyen gyakran keressen frissítést az integráció.
+
+### Újdonságok
+
+- **Választható gyakoriság:** 1 és 24 óra között, alapból 3 óra. Hozzáadáskor és később a fogaskerék ikonnal is megadható.
+- **Nincs lekérdezés újraindításkor:** a Home Assistant indulásakor az utolsó tárolt mérés jelenik meg, az ellenőrzés az eredeti ütemezés szerint folytatódik.
+- **Jelzés, ha 24 órán túl nincs új mérés:** a kártyákon, a Home Assistant javításai között, és az új „Elavult adat” érzékelővel automatizálásban is. A jelzés magától megszűnik, amint új mérés érkezik.
+
+### Változások
+
+- Eddig 10 percenként volt lekérdezés, frissítés után 3 óránként lesz.
+- Ha a forrás nem érhető el, vagy a mérés 24 óránál régebbi, az utolsó érték látható marad. Eddig ilyenkor a szenzor nem volt elérhető.
+
+### Frissítés
+
+- Frissítés után indítsd újra a Home Assistantot, majd töltsd újra az oldalt. Ekkor még egyszer lefut a lekérdezés, mert nincs tárolt mérés.
+- A szenzorok azonosítói nem változnak.
+
 ## 1.0.3 (2026-12-28)
 
 Választható a magyar és az angol nyelv.

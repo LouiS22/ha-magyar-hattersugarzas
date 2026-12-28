@@ -25,7 +25,7 @@ Másold a `custom_components/hattersugarzas` mappát a konfigurációs mappád `
 ## Beállítás
 
 1. **Beállítások > Eszközök és szolgáltatások > Integráció hozzáadása > Háttérsugárzás Magyarország**.
-2. Válaszd ki a nyelvet (alapból magyar), majd a helyszínt a legördülő menüből.
+2. Válaszd ki a nyelvet (alapból magyar), majd a helyszínt a legördülő menüből és a frissítés gyakoriságát.
 3. **Frissítsd az oldalt**: számítógépen Ctrl+F5, telefonon zárd be teljesen, majd nyisd meg újra az alkalmazást.
 4. A műszerfal szerkesztésekor: **Kártya hozzáadása > Kártya szerint**, és keress a „háttérsugárzás” szóra. Az **Entitás szerint** fülön a helyszín szenzorát kiválasztva is megjelennek (Home Assistant 2026.6-tól).
 
@@ -39,6 +39,17 @@ Másik helyszínhez add hozzá újra az integrációt, a régit pedig szükség 
 
 A kártyák, a szenzorok és a beállító ablakok alapból magyarul jelennek meg, akkor is, ha a Home Assistant angol nyelvű. Az angolt az integráció fogaskerék ikonjával választhatod, több helyszínnél mindegyiknél külön. A kártyákon a **Nyelv / Language** mezővel ettől eltérő nyelv is megadható.
 
+### Frissítés gyakorisága
+
+Az integráció 1 és 24 óra között beállítható időnként nézi meg, van-e új mérés. Alapból 3 óránként, később a fogaskerék ikonnal módosíthatod.
+
+- A Home Assistant újraindításakor nincs lekérdezés: az utolsó tárolt mérés látszik, és az eredeti ütemezés folytatódik.
+- Ha soron kívül szeretnél frissíteni, használd a `homeassistant.update_entity` műveletet a helyszín szenzorán.
+
+### Jelzés, ha nincs új adat
+
+Ha 24 órán túl sem érkezik új mérés, az utolsó érték látható marad, és ezt jelzik a kártyák, a **Beállítások > Rendszer > Javítások** oldal és az **Elavult adat** érzékelő. Az integráció ezt az ellenőrzésekkor vizsgálja, ezért a jelzés legfeljebb egy ellenőrzésnyi időt késhet.
+
 ## Szenzorok
 
 | Szenzor | Tartalom |
@@ -46,9 +57,7 @@ A kártyák, a szenzorok és a beállító ablakok alapból magyarul jelennek me
 | Háttérsugárzás | mért érték, nSv/h |
 | Sugárzási szint | `normal`, `warning` vagy `alert` (Normál érték, Figyelmeztetés, Riasztás) |
 | Mérés időpontja | az állomás utolsó mérése |
-
-Az adat 10 percenként frissül. A 24 óránál régebbi mérés nem jelenik meg aktuális értékként,
-ilyenkor a szenzor „nem elérhető”.
+| Elavult adat | bekapcsol, ha 24 órán túl nincs új mérés; attribútumai az utolsó és a következő ellenőrzés ideje |
 
 ## Színkódok (az adatforrás szerint)
 

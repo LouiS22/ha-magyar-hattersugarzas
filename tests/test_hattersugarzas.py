@@ -1,5 +1,6 @@
 """Az integráció tesztjei valódi (2026-12-28-i) adatminta alapján."""
 
+from datetime import timedelta
 import json
 from pathlib import Path
 from unittest.mock import patch
@@ -15,11 +16,12 @@ from custom_components.hattersugarzas.api import HattersugarzasError, parse_stat
 from custom_components.hattersugarzas.const import (
     DATA_URL,
     DOMAIN,
-    UPDATE_INTERVAL,
     level_for,
 )
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.data_entry_flow import FlowResultType, InvalidData
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.setup import async_setup_component
 
 RAW = (Path(__file__).parent / "RAD.json").read_text(encoding="utf-8")
 VERSION = json.loads(
@@ -27,6 +29,7 @@ VERSION = json.loads(
 )["version"]
 NOW = "2026-12-28T09:12:00+00:00"
 VALUE = "sensor.veszprem_hm_hattersugarzas"
+STALE = "binary_sensor.veszprem_hm_elavult_adat"
 
 
 @pytest.fixture(autouse=True)
@@ -103,6 +106,8 @@ async def test_flow(hass):
     result = await _start(hass)
     assert (result["type"], result["step_id"]) == (FlowResultType.FORM, "station_hu")
     key, selector = next(iter(result["data_schema"].schema.items()))
+    hours = list(result["data_schema"].schema)[1]
+    assert (hours, hours.default()) == ("update_hours", 3)
     assert key.default() == "199"  # az otthonhoz legközelebbi
     assert selector.config["mode"] == "dropdown"
     assert [o["label"] for o in selector.config["options"]] == [
@@ -119,13 +124,13 @@ async def test_flow(hass):
         "Veszprém (KIM)",
     ]
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"station_id": "352"}
+        result["flow_id"], {"station_id": "352", "update_hours": 6}
     )
     await hass.async_block_till_done()
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "Veszprém (KIM)"
     assert result["description"] == "reload_hu"
-    assert result["options"] == {"language": "hu"}
+    assert result["options"] == {"language": "hu", "update_hours": 6}
     assert float(hass.states.get("sensor.veszprem_kim_hattersugarzas").state) == 72.3
 
     # A már felvett helyszín nem választható újra.
@@ -149,7 +154,7 @@ async def test_flow_english(hass):
     result = await _start(hass, "en")
     assert result["step_id"] == "station_en"
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"station_id": "352"}
+        result["flow_id"], {"station_id": "352", "update_hours": 6}
     )
     await hass.async_block_till_done()
     assert result["description"] == "reload_en"
@@ -166,9 +171,12 @@ async def test_change_language(hass, ha_language):
     result = await hass.config_entries.options.async_init(entry.entry_id)
     key = next(iter(result["data_schema"].schema))
     assert key.default() == "hu"
-    await hass.config_entries.options.async_configure(result["flow_id"], {"language": "en"})
+    await hass.config_entries.options.async_configure(
+        result["flow_id"], {"language": "en", "update_hours": 12}
+    )
     await hass.async_block_till_done()
-    assert entry.options == {"language": "en"}
+    assert entry.options == {"language": "en", "update_hours": 12}
+    assert entry.runtime_data.update_interval <= timedelta(hours=12)
     state = hass.states.get(VALUE)
     assert state.name == "Veszprém (HM) Background radiation"
     assert state.attributes["attribution"].startswith("Data source")
@@ -185,8 +193,12 @@ def test_translations_complete():
     assert hu == en
     icons = json.loads((folder / "icons.json").read_text(encoding="utf-8"))
     assert icons["entity"]["sensor"].keys() == hu["entity"]["sensor"].keys()
+    assert icons["entity"]["binary_sensor"].keys() == hu["entity"]["binary_sensor"].keys()
     for keys in (
         hu["entity"]["sensor"],
+        hu["entity"]["binary_sensor"],
+        hu["issues"],
+        hu["options"]["step"],
         hu["exceptions"],
         hu["config"]["abort"],
         hu["config"]["create_entry"],
@@ -215,24 +227,153 @@ async def test_sensors(hass, _setup):
     assert entry.state is ConfigEntryState.NOT_LOADED
 
 
-@pytest.mark.parametrize(
-    ("body", "value", "level", "measured"),
-    [
-        (_changed(lastMeasurement="321.5"), "321.5", "warning", "2026-12-28T06:50:00+00:00"),
-        (_changed(lastMeasurement="812"), "812.0", "alert", "2026-12-28T06:50:00+00:00"),
-        (_changed(lastMeasurementTime="2026-12-26 07:50:00"), "unavailable", "unavailable", "2026-12-26T06:50:00+00:00"),
-        (_changed(lastMeasurement=None), "unavailable", "unavailable", "2026-12-28T06:50:00+00:00"),
-        ("<html>karbantartás</html>", "unavailable", "unavailable", "unavailable"),
-        (_changed(id="x"), "unavailable", "unavailable", "unavailable"),
-    ],
-)
-async def test_updates(hass, freezer, aioclient_mock, body, value, level, measured):
-    await _add(hass)
+def _source(aioclient_mock, body=None, exc=None):
     aioclient_mock.clear_requests()
-    aioclient_mock.get(DATA_URL, text=body)
-    freezer.tick(UPDATE_INTERVAL)
+    aioclient_mock.get(DATA_URL, text=body or "", exc=exc)
+
+
+async def _pass(hass, freezer, **time):
+    freezer.tick(timedelta(**time))
     async_fire_time_changed(hass)
     await hass.async_block_till_done(wait_background_tasks=True)
-    assert hass.states.get(VALUE).state == value
+
+
+def _issues(hass):
+    return [i for (domain, _), i in ir.async_get(hass).issues.items() if domain == DOMAIN]
+
+
+@pytest.mark.parametrize("hours", [0, 25])
+async def test_interval_limits(hass, hours):
+    result = await _start(hass)
+    with pytest.raises(InvalidData):
+        await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"station_id": "352", "update_hours": hours}
+        )
+
+
+@pytest.mark.parametrize(("options", "hours"), [({}, 3), ({"update_hours": 1}, 1), ({"update_hours": 24}, 24)])
+async def test_interval(hass, freezer, aioclient_mock, options, hours):
+    await _add(hass, options)
+    _source(aioclient_mock, _changed(lastMeasurement="80", lastMeasurementTime="2026-12-28 09:50:00"))
+    await _pass(hass, freezer, hours=hours, minutes=-1)
+    assert aioclient_mock.call_count == 0
+    await _pass(hass, freezer, minutes=2)
+    assert aioclient_mock.call_count == 1
+    assert hass.states.get(VALUE).state == "80.0"
+    await _pass(hass, freezer, hours=hours, minutes=1)
+    assert aioclient_mock.call_count == 2
+
+
+@pytest.mark.parametrize(
+    ("measurement", "level"), [("250.4", "warning"), ("812", "alert")]
+)
+async def test_levels_change(hass, freezer, aioclient_mock, measurement, level):
+    await _add(hass)
+    _source(aioclient_mock, _changed(lastMeasurement=measurement))
+    await _pass(hass, freezer, hours=3, minutes=1)
+    assert float(hass.states.get(VALUE).state) == float(measurement)
     assert hass.states.get("sensor.veszprem_hm_sugarzasi_szint").state == level
-    assert hass.states.get("sensor.veszprem_hm_meres_idopontja").state == measured
+
+
+async def _stop(hass, entry):
+    """Leállás; a mérés csak a tárolóban marad meg."""
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert entry.state is ConfigEntryState.NOT_LOADED
+
+
+async def test_restart(hass, freezer, aioclient_mock):
+    """Induláskor nincs lekérdezés, az eredeti ütemezés folytatódik."""
+    entry = await _add(hass)
+    await _stop(hass, entry)
+    _source(aioclient_mock, _changed(lastMeasurement="80", lastMeasurementTime="2026-12-28 14:50:00"))
+    freezer.tick(timedelta(hours=4))  # egy ellenőrzés közben elmaradt
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert aioclient_mock.call_count == 0
+    assert hass.states.get(VALUE).state == "76.4"
+    assert hass.states.get(STALE).state == "off"
+    assert hass.states.get(STALE).attributes["next_check"].isoformat().startswith("2026-12-28T15:12")
+    await _pass(hass, freezer, hours=1, minutes=58)
+    assert aioclient_mock.call_count == 0
+    await _pass(hass, freezer, minutes=3)
+    assert aioclient_mock.call_count == 1
+    assert hass.states.get(VALUE).state == "80.0"
+
+
+async def test_restart_after_days(hass, freezer, aioclient_mock):
+    entry = await _add(hass)
+    await _stop(hass, entry)
+    _source(aioclient_mock, RAW)
+    freezer.tick(timedelta(days=2))
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert aioclient_mock.call_count == 0
+    assert hass.states.get(VALUE).state == "76.4"
+    assert hass.states.get(STALE).state == "on"
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        {"body": RAW},
+        {"body": _changed(lastMeasurement=None)},
+        {"body": _changed(lastMeasurement=None, lastMeasurementTime=None)},
+        {"body": "<html>karbantartás</html>"},
+        {"body": _changed(id="x")},
+        {"exc": ClientError("x")},
+    ],
+)
+async def test_no_new_data(hass, freezer, aioclient_mock, source):
+    """Az utolsó érték végig látszik, 24 óra után jelzéssel."""
+    await _add(hass)
+    _source(aioclient_mock, **source)
+    for _ in range(7):
+        await _pass(hass, freezer, hours=3, minutes=1)
+    assert hass.states.get(STALE).state == "off" and not _issues(hass)
+    await _pass(hass, freezer, hours=3, minutes=1)
+    assert aioclient_mock.call_count == 8
+    state = hass.states.get(VALUE)
+    assert (state.state, state.attributes["stale"]) == ("76.4", True)
+    assert hass.states.get(STALE).state == "on"
+    (issue,) = _issues(hass)
+    assert issue.translation_key == "stale_hu"
+    assert issue.translation_placeholders == {
+        "station": "Veszprém (HM)",
+        "measured_at": "2026-12-28 07:50",
+    }
+
+    # Új mérésre a jelzés magától megszűnik.
+    _source(aioclient_mock, _changed(lastMeasurement="80", lastMeasurementTime="2026-12-29 11:00:00"))
+    await _pass(hass, freezer, hours=3, minutes=1)
+    state = hass.states.get(VALUE)
+    assert (state.state, state.attributes["stale"]) == ("80.0", False)
+    assert hass.states.get(STALE).state == "off" and not _issues(hass)
+
+
+async def test_daily_check_is_not_stale(hass, freezer, aioclient_mock):
+    """Napi ellenőrzésnél a közben 24 óránál idősebbé váló mérés nem hiba."""
+    entry = await _add(hass, {"update_hours": 24})
+    await _pass(hass, freezer, hours=23, minutes=30)
+    entry.runtime_data.async_update_listeners()
+    assert hass.states.get(STALE).state == "off"
+
+
+async def test_remove(hass, hass_storage):
+    entry = await _add(hass)
+    key = f"{DOMAIN}.{entry.entry_id}"
+    assert hass_storage[key]["data"]["station"]["value"] == 76.4
+    await hass.config_entries.async_remove(entry.entry_id)
+    assert key not in hass_storage
+
+
+async def test_manual_update(hass, freezer, aioclient_mock):
+    """Soron kívüli frissítés a homeassistant.update_entity művelettel."""
+    await async_setup_component(hass, "homeassistant", {})
+    await _add(hass)
+    _source(aioclient_mock, _changed(lastMeasurement="80"))
+    freezer.tick(timedelta(hours=1))
+    await hass.services.async_call(
+        "homeassistant", "update_entity", {"entity_id": VALUE}, blocking=True
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert hass.states.get(VALUE).state == "80.0"

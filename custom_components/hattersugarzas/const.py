@@ -12,6 +12,7 @@ CONF_STATION_ID: Final = "station_id"
 CONF_LOCATION: Final = "location"
 CONF_OPERATOR: Final = "operator"
 CONF_LANGUAGE: Final = "language"
+CONF_UPDATE_HOURS: Final = "update_hours"
 
 # A megjelenés nyelve nem a Home Assistant nyelvét követi, hanem ezt.
 LANGUAGES: Final[dict[str, str]] = {"hu": "Magyar", "en": "English"}
@@ -35,9 +36,13 @@ MODELS: Final[dict[str, str]] = {
 }
 
 UNIT: Final = "nSv/h"
-UPDATE_INTERVAL: Final = timedelta(minutes=10)
 
-# Ennél régebbi mérést nem mutatunk aktuális értékként.
+# Ennyi óránként nézzük meg, van-e új mérés.
+MIN_UPDATE_HOURS: Final = 1
+MAX_UPDATE_HOURS: Final = 24
+DEFAULT_UPDATE_HOURS: Final = 3
+
+# Ennél régebbi mérésnél jelezzük, hogy nem érkezett frissítés.
 MAX_AGE: Final = timedelta(hours=24)
 
 # A forrás nem jelöl időzónát; az időpontot magyar időként kezeljük, így
