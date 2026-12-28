@@ -20,9 +20,6 @@ from homeassistant.config_entries import (
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
-    NumberSelector,
-    NumberSelectorConfig,
-    NumberSelectorMode,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -37,15 +34,16 @@ from .const import (
     CONF_LOCATION,
     CONF_OPERATOR,
     CONF_STATION_ID,
-    CONF_UPDATE_HOURS,
+    CONF_UPDATE_MINUTES,
     DEFAULT_LANGUAGE,
-    DEFAULT_UPDATE_HOURS,
+    DEFAULT_UPDATE_MINUTES,
     DOMAIN,
+    HOUR_LABELS,
     LANGUAGES,
-    MAX_UPDATE_HOURS,
-    MIN_UPDATE_HOURS,
+    MINUTE_LABELS,
+    UPDATE_MINUTES,
 )
-from .coordinator import HattersugarzasConfigEntry, language_of, update_hours_of
+from .coordinator import HattersugarzasConfigEntry, language_of, update_minutes_of
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -64,19 +62,26 @@ def _language_field(default: str) -> dict[vol.Marker, Any]:
     }
 
 
-def _hours_field(default: int) -> dict[vol.Marker, Any]:
+def _interval_label(minutes: int, language: str) -> str:
+    if minutes < 60:
+        return MINUTE_LABELS[language].format(minutes)
+    if minutes == 60 and language == "en":
+        return "1 hour"
+    return HOUR_LABELS[language].format(minutes // 60)
+
+
+def _interval_field(default: int, language: str) -> dict[vol.Marker, Any]:
     return {
-        vol.Required(CONF_UPDATE_HOURS, default=default): vol.All(
-            NumberSelector(
-                NumberSelectorConfig(
-                    min=MIN_UPDATE_HOURS,
-                    max=MAX_UPDATE_HOURS,
-                    step=1,
-                    unit_of_measurement="h",
-                    mode=NumberSelectorMode.SLIDER,
-                )
-            ),
-            vol.Coerce(int),
+        vol.Required(CONF_UPDATE_MINUTES, default=str(default)): SelectSelector(
+            SelectSelectorConfig(
+                mode=SelectSelectorMode.DROPDOWN,
+                options=[
+                    SelectOptionDict(
+                        value=str(minutes), label=_interval_label(minutes, language)
+                    )
+                    for minutes in UPDATE_MINUTES
+                ],
+            )
         )
     }
 
@@ -141,7 +146,7 @@ class HattersugarzasConfigFlow(ConfigFlow, domain=DOMAIN):
                 },
                 options={
                     CONF_LANGUAGE: self._language,
-                    CONF_UPDATE_HOURS: user_input[CONF_UPDATE_HOURS],
+                    CONF_UPDATE_MINUTES: int(user_input[CONF_UPDATE_MINUTES]),
                 },
             )
 
@@ -178,7 +183,7 @@ class HattersugarzasConfigFlow(ConfigFlow, domain=DOMAIN):
                             ],
                         )
                     ),
-                    **_hours_field(DEFAULT_UPDATE_HOURS),
+                    **_interval_field(DEFAULT_UPDATE_MINUTES, self._language),
                 }
             ),
         )
@@ -225,14 +230,20 @@ class HattersugarzasOptionsFlow(OptionsFlowWithReload):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
+            return self.async_create_entry(
+                data={
+                    CONF_LANGUAGE: user_input[CONF_LANGUAGE],
+                    CONF_UPDATE_MINUTES: int(user_input[CONF_UPDATE_MINUTES]),
+                }
+            )
         options = self.config_entry.options
+        language = language_of(options)
         return self.async_show_form(
-            step_id=f"settings_{language_of(options)}",
+            step_id=f"settings_{language}",
             data_schema=vol.Schema(
                 {
-                    **_language_field(language_of(options)),
-                    **_hours_field(update_hours_of(options)),
+                    **_language_field(language),
+                    **_interval_field(update_minutes_of(options), language),
                 }
             ),
         )

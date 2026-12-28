@@ -30,6 +30,7 @@ VERSION = json.loads(
 NOW = "2026-12-28T09:12:00+00:00"
 VALUE = "sensor.veszprem_hm_hattersugarzas"
 STALE = "binary_sensor.veszprem_hm_elavult_adat"
+THREE_HOURS = {"update_minutes": 180}
 
 
 @pytest.fixture(autouse=True)
@@ -106,8 +107,11 @@ async def test_flow(hass):
     result = await _start(hass)
     assert (result["type"], result["step_id"]) == (FlowResultType.FORM, "station_hu")
     key, selector = next(iter(result["data_schema"].schema.items()))
-    hours = list(result["data_schema"].schema)[1]
-    assert (hours, hours.default()) == ("update_hours", 3)
+    interval, dropdown = list(result["data_schema"].schema.items())[1]
+    assert (interval, interval.default()) == ("update_minutes", "15")
+    labels = [o["label"] for o in dropdown.config["options"]]
+    assert labels[:5] == ["15 perc", "30 perc", "45 perc", "1 óra", "2 óra"]
+    assert (labels[-1], len(labels)) == ("24 óra", 27)
     assert key.default() == "199"  # az otthonhoz legközelebbi
     assert selector.config["mode"] == "dropdown"
     assert [o["label"] for o in selector.config["options"]] == [
@@ -124,13 +128,13 @@ async def test_flow(hass):
         "Veszprém (KIM)",
     ]
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"station_id": "352", "update_hours": 6}
+        result["flow_id"], {"station_id": "352", "update_minutes": "360"}
     )
     await hass.async_block_till_done()
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "Veszprém (KIM)"
     assert result["description"] == "reload_hu"
-    assert result["options"] == {"language": "hu", "update_hours": 6}
+    assert result["options"] == {"language": "hu", "update_minutes": 360}
     assert float(hass.states.get("sensor.veszprem_kim_hattersugarzas").state) == 72.3
 
     # A már felvett helyszín nem választható újra.
@@ -154,7 +158,7 @@ async def test_flow_english(hass):
     result = await _start(hass, "en")
     assert result["step_id"] == "station_en"
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"station_id": "352", "update_hours": 6}
+        result["flow_id"], {"station_id": "352", "update_minutes": "360"}
     )
     await hass.async_block_till_done()
     assert result["description"] == "reload_en"
@@ -172,10 +176,10 @@ async def test_change_language(hass, ha_language):
     key = next(iter(result["data_schema"].schema))
     assert key.default() == "hu"
     await hass.config_entries.options.async_configure(
-        result["flow_id"], {"language": "en", "update_hours": 12}
+        result["flow_id"], {"language": "en", "update_minutes": "720"}
     )
     await hass.async_block_till_done()
-    assert entry.options == {"language": "en", "update_hours": 12}
+    assert entry.options == {"language": "en", "update_minutes": 720}
     assert entry.runtime_data.update_interval <= timedelta(hours=12)
     state = hass.states.get(VALUE)
     assert state.name == "Veszprém (HM) Background radiation"
@@ -242,25 +246,35 @@ def _issues(hass):
     return [i for (domain, _), i in ir.async_get(hass).issues.items() if domain == DOMAIN]
 
 
-@pytest.mark.parametrize("hours", [0, 25])
-async def test_interval_limits(hass, hours):
+@pytest.mark.parametrize("minutes", ["5", "1500"])
+async def test_interval_limits(hass, minutes):
     result = await _start(hass)
     with pytest.raises(InvalidData):
         await hass.config_entries.flow.async_configure(
-            result["flow_id"], {"station_id": "352", "update_hours": hours}
+            result["flow_id"], {"station_id": "352", "update_minutes": minutes}
         )
 
 
-@pytest.mark.parametrize(("options", "hours"), [({}, 3), ({"update_hours": 1}, 1), ({"update_hours": 24}, 24)])
-async def test_interval(hass, freezer, aioclient_mock, options, hours):
+@pytest.mark.parametrize(
+    ("options", "minutes"),
+    [
+        ({}, 15),
+        ({"update_minutes": 180}, 180),
+        ({"update_minutes": 1440}, 1440),
+        # Az 1.1.0-ból átvett értékek
+        ({"update_hours": 3}, 15),
+        ({"update_hours": 6}, 360),
+    ],
+)
+async def test_interval(hass, freezer, aioclient_mock, options, minutes):
     await _add(hass, options)
     _source(aioclient_mock, _changed(lastMeasurement="80", lastMeasurementTime="2026-12-28 09:50:00"))
-    await _pass(hass, freezer, hours=hours, minutes=-1)
+    await _pass(hass, freezer, minutes=minutes - 1)
     assert aioclient_mock.call_count == 0
     await _pass(hass, freezer, minutes=2)
     assert aioclient_mock.call_count == 1
     assert hass.states.get(VALUE).state == "80.0"
-    await _pass(hass, freezer, hours=hours, minutes=1)
+    await _pass(hass, freezer, minutes=minutes + 1)
     assert aioclient_mock.call_count == 2
 
 
@@ -283,7 +297,7 @@ async def _stop(hass, entry):
 
 async def test_restart(hass, freezer, aioclient_mock):
     """Induláskor nincs lekérdezés, az eredeti ütemezés folytatódik."""
-    entry = await _add(hass)
+    entry = await _add(hass, THREE_HOURS)
     await _stop(hass, entry)
     _source(aioclient_mock, _changed(lastMeasurement="80", lastMeasurementTime="2026-12-28 14:50:00"))
     freezer.tick(timedelta(hours=4))  # egy ellenőrzés közben elmaradt
@@ -301,7 +315,7 @@ async def test_restart(hass, freezer, aioclient_mock):
 
 
 async def test_restart_after_days(hass, freezer, aioclient_mock):
-    entry = await _add(hass)
+    entry = await _add(hass, THREE_HOURS)
     await _stop(hass, entry)
     _source(aioclient_mock, RAW)
     freezer.tick(timedelta(days=2))
@@ -325,7 +339,7 @@ async def test_restart_after_days(hass, freezer, aioclient_mock):
 )
 async def test_no_new_data(hass, freezer, aioclient_mock, source):
     """Az utolsó érték végig látszik, 24 óra után jelzéssel."""
-    await _add(hass)
+    await _add(hass, THREE_HOURS)
     _source(aioclient_mock, **source)
     for _ in range(7):
         await _pass(hass, freezer, hours=3, minutes=1)
@@ -352,7 +366,7 @@ async def test_no_new_data(hass, freezer, aioclient_mock, source):
 
 async def test_daily_check_is_not_stale(hass, freezer, aioclient_mock):
     """Napi ellenőrzésnél a közben 24 óránál idősebbé váló mérés nem hiba."""
-    entry = await _add(hass, {"update_hours": 24})
+    entry = await _add(hass, {"update_minutes": 1440})
     await _pass(hass, freezer, hours=23, minutes=30)
     entry.runtime_data.async_update_listeners()
     assert hass.states.get(STALE).state == "off"

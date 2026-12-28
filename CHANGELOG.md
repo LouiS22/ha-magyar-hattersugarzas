@@ -1,5 +1,20 @@
 # Kiadási napló
 
+## 1.2.0 (2026-12-28)
+
+Az integráció gyakrabban is kereshet frissítést.
+
+### Változások
+
+- A frissítés gyakorisága 15 perctől 24 óráig választható, legördülő menüből. Eddig 1 óra volt a legkisebb érték.
+- Az alapérték 3 óra helyett 15 perc.
+
+### Frissítés
+
+- Frissítés után indítsd újra a Home Assistantot.
+- Ha eddig az alapértelmezett 3 óra volt beállítva, 15 percre vált. Minden más beállított érték megmarad.
+- Ha továbbra is 3 óránként szeretnéd, az integráció fogaskerék ikonjával állíthatod vissza.
+
 ## 1.1.0 (2026-12-28)
 
 Beállítható, milyen gyakran keressen frissítést az integráció.

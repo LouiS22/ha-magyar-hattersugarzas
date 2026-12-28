@@ -41,7 +41,7 @@ A kártyák, a szenzorok és a beállító ablakok alapból magyarul jelennek me
 
 ### Frissítés gyakorisága
 
-Az integráció 1 és 24 óra között beállítható időnként nézi meg, van-e új mérés. Alapból 3 óránként, később a fogaskerék ikonnal módosíthatod.
+Az integráció 15 perc és 24 óra között beállítható időnként nézi meg, van-e új mérés. Alapból 15 percenként, később a fogaskerék ikonnal módosíthatod.
 
 - A Home Assistant újraindításakor nincs lekérdezés: az utolsó tárolt mérés látszik, és az eredeti ütemezés folytatódik.
 - Ha soron kívül szeretnél frissíteni, használd a `homeassistant.update_entity` műveletet a helyszín szenzorán.

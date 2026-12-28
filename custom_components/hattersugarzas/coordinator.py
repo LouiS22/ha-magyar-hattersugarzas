@@ -1,4 +1,4 @@
-"""A kiválasztott állomás adatainak ritka, ütemezett ellenőrzése.
+"""A kiválasztott állomás adatainak ütemezett ellenőrzése.
 
 A legutóbbi mérés és az ellenőrzés ideje tárolva van. Újraindításkor ezek
 töltődnek vissza, lekérdezés csak a következő esedékes időpontban indul.
@@ -28,10 +28,12 @@ from .const import (
     CONF_LANGUAGE,
     CONF_STATION_ID,
     CONF_UPDATE_HOURS,
+    CONF_UPDATE_MINUTES,
     DEFAULT_LANGUAGE,
-    DEFAULT_UPDATE_HOURS,
+    DEFAULT_UPDATE_MINUTES,
     DOMAIN,
     MAX_AGE,
+    OLD_DEFAULT_UPDATE_HOURS,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -47,9 +49,15 @@ def language_of(options: Mapping[str, Any]) -> str:
     return options.get(CONF_LANGUAGE, DEFAULT_LANGUAGE)
 
 
-def update_hours_of(options: Mapping[str, Any]) -> int:
-    """Az ellenőrzések közti idő órában; az 1.1.0 előtti bejegyzésekben még nincs."""
-    return int(options.get(CONF_UPDATE_HOURS, DEFAULT_UPDATE_HOURS))
+def update_minutes_of(options: Mapping[str, Any]) -> int:
+    """Az ellenőrzések közti idő percben.
+
+    Az 1.1.0-ban megadott óraszám megmarad, de a régi alapérték helyére az új lép.
+    """
+    if CONF_UPDATE_MINUTES in options:
+        return int(options[CONF_UPDATE_MINUTES])
+    hours = int(options.get(CONF_UPDATE_HOURS, OLD_DEFAULT_UPDATE_HOURS))
+    return DEFAULT_UPDATE_MINUTES if hours == OLD_DEFAULT_UPDATE_HOURS else hours * 60
 
 
 def store_of(hass: HomeAssistant, entry: HattersugarzasConfigEntry) -> Store:
@@ -63,7 +71,7 @@ class HattersugarzasCoordinator(DataUpdateCoordinator[Station]):
     config_entry: HattersugarzasConfigEntry
 
     def __init__(self, hass: HomeAssistant, entry: HattersugarzasConfigEntry) -> None:
-        self.interval = timedelta(hours=update_hours_of(entry.options))
+        self.interval = timedelta(minutes=update_minutes_of(entry.options))
         super().__init__(
             hass,
             _LOGGER,

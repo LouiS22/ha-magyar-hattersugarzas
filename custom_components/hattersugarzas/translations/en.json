@@ -13,10 +13,10 @@
         "description": "Válaszd ki, melyik helyszín háttérsugárzási adata jelenjen meg. Az előre kiválasztott állomás az otthonodhoz legközelebbi. A név utáni zárójelben az üzemeltető szerepel.",
         "data": {
           "station_id": "Helyszín",
-          "update_hours": "Frissítés keresése ennyi óránként"
+          "update_minutes": "Frissítés keresésének gyakorisága"
         },
         "data_description": {
-          "update_hours": "1 és 24 óra között. Újraindításkor nincs külön lekérdezés, az utolsó mérés látszik."
+          "update_minutes": "15 perc és 24 óra között. Újraindításkor nincs külön lekérdezés, az utolsó mérés látszik."
         }
       },
       "station_en": {
@@ -24,10 +24,10 @@
         "description": "Choose the location whose background radiation should be shown. The preselected station is the one nearest to your home. The operator is shown in brackets.",
         "data": {
           "station_id": "Location",
-          "update_hours": "Check for updates every … hours"
+          "update_minutes": "How often to check for updates"
         },
         "data_description": {
-          "update_hours": "Between 1 and 24 hours. Restarting does not trigger a check; the last measurement is shown."
+          "update_minutes": "Between 15 minutes and 24 hours. Restarting does not trigger a check; the last measurement is shown."
         }
       }
     },
@@ -50,22 +50,22 @@
         "title": "Beállítások",
         "data": {
           "language": "Nyelv / Language",
-          "update_hours": "Frissítés keresése ennyi óránként"
+          "update_minutes": "Frissítés keresésének gyakorisága"
         },
         "data_description": {
           "language": "A kártyák, a szenzorok és a beállítások nyelve.",
-          "update_hours": "1 és 24 óra között. Újraindításkor nincs külön lekérdezés, az utolsó mérés látszik."
+          "update_minutes": "15 perc és 24 óra között. Újraindításkor nincs külön lekérdezés, az utolsó mérés látszik."
         }
       },
       "settings_en": {
         "title": "Settings",
         "data": {
           "language": "Nyelv / Language",
-          "update_hours": "Check for updates every … hours"
+          "update_minutes": "How often to check for updates"
         },
         "data_description": {
           "language": "The language of the cards, the sensors and the settings.",
-          "update_hours": "Between 1 and 24 hours. Restarting does not trigger a check; the last measurement is shown."
+          "update_minutes": "Between 15 minutes and 24 hours. Restarting does not trigger a check; the last measurement is shown."
         }
       }
     }

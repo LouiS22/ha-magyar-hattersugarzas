@@ -12,7 +12,10 @@ CONF_STATION_ID: Final = "station_id"
 CONF_LOCATION: Final = "location"
 CONF_OPERATOR: Final = "operator"
 CONF_LANGUAGE: Final = "language"
+CONF_UPDATE_MINUTES: Final = "update_minutes"
+# Az 1.1.0 órában tárolta a gyakoriságot, 3 óra volt az alapérték.
 CONF_UPDATE_HOURS: Final = "update_hours"
+OLD_DEFAULT_UPDATE_HOURS: Final = 3
 
 # A megjelenés nyelve nem a Home Assistant nyelvét követi, hanem ezt.
 LANGUAGES: Final[dict[str, str]] = {"hu": "Magyar", "en": "English"}
@@ -37,10 +40,11 @@ MODELS: Final[dict[str, str]] = {
 
 UNIT: Final = "nSv/h"
 
-# Ennyi óránként nézzük meg, van-e új mérés.
-MIN_UPDATE_HOURS: Final = 1
-MAX_UPDATE_HOURS: Final = 24
-DEFAULT_UPDATE_HOURS: Final = 3
+# Ennyi percenként nézzük meg, van-e új mérés: 15 perctől 24 óráig.
+UPDATE_MINUTES: Final = [15, 30, 45, *(hours * 60 for hours in range(1, 25))]
+DEFAULT_UPDATE_MINUTES: Final = 15
+MINUTE_LABELS: Final[dict[str, str]] = {"hu": "{} perc", "en": "{} minutes"}
+HOUR_LABELS: Final[dict[str, str]] = {"hu": "{} óra", "en": "{} hours"}
 
 # Ennél régebbi mérésnél jelezzük, hogy nem érkezett frissítés.
 MAX_AGE: Final = timedelta(hours=24)
