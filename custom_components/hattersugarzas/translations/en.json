@@ -6,28 +6,53 @@
         "description": "A kártyák, a szenzorok és a beállítások nyelve. Nem függ a Home Assistant nyelvétől.\n\nThe language of the cards, the sensors and the settings. It does not depend on the language of Home Assistant.",
         "data": {
           "language": "Nyelv / Language"
+        },
+        "data_description": {
+          "language": "Később az integráció fogaskerék ikonjával módosítható. / You can change it later with the gear icon of the integration."
         }
       },
       "station_hu": {
         "title": "Mérőállomás kiválasztása",
-        "description": "Válaszd ki, melyik helyszín háttérsugárzási adata jelenjen meg. Az előre kiválasztott állomás az otthonodhoz legközelebbi. A név utáni zárójelben az üzemeltető szerepel.",
+        "description": "Válaszd ki, melyik helyszín háttérsugárzási adata jelenjen meg. Az előre kiválasztott állomás az otthonodhoz legközelebbi.",
         "data": {
           "station_id": "Helyszín",
           "update_minutes": "Frissítés keresésének gyakorisága"
         },
         "data_description": {
+          "station_id": "Zárójelben az állomás üzemeltetője szerepel. Csak az elmúlt 24 órában mérő állomások választhatók.",
           "update_minutes": "15 perc és 24 óra között. Újraindításkor nincs külön lekérdezés, az utolsó mérés látszik."
         }
       },
       "station_en": {
         "title": "Select a monitoring station",
-        "description": "Choose the location whose background radiation should be shown. The preselected station is the one nearest to your home. The operator is shown in brackets.",
+        "description": "Choose the location whose background radiation should be shown. The preselected station is the one nearest to your home.",
         "data": {
           "station_id": "Location",
           "update_minutes": "How often to check for updates"
         },
         "data_description": {
+          "station_id": "The operator of the station is shown in brackets. Only stations that reported in the last 24 hours are listed.",
           "update_minutes": "Between 15 minutes and 24 hours. Restarting does not trigger a check; the last measurement is shown."
+        }
+      },
+      "reconfigure_hu": {
+        "title": "Helyszín módosítása",
+        "description": "Jelenlegi helyszín: {station}.\n\nAz új helyszín új szenzorokat kap, hogy a két állomás előzményei ne keveredjenek. A régi szenzorok törlődnek, ezért az automatizálásokban az új azonosítókat kell megadni.",
+        "data": {
+          "station_id": "Helyszín"
+        },
+        "data_description": {
+          "station_id": "Zárójelben az állomás üzemeltetője szerepel. Csak az elmúlt 24 órában mérő állomások választhatók."
+        }
+      },
+      "reconfigure_en": {
+        "title": "Change location",
+        "description": "Current location: {station}.\n\nThe new location gets new sensors, so that the history of the two stations is not mixed. The old sensors are removed, so update the entity IDs in your automations.",
+        "data": {
+          "station_id": "Location"
+        },
+        "data_description": {
+          "station_id": "The operator of the station is shown in brackets. Only stations that reported in the last 24 hours are listed."
         }
       }
     },
@@ -37,7 +62,9 @@
       "no_stations_hu": "Nincs több választható állomás friss mérési adattal.",
       "already_configured_en": "This location is already set up.",
       "cannot_connect_en": "The disaster management data feed is not reachable. Try again later.",
-      "no_stations_en": "There are no more stations with recent measurements."
+      "no_stations_en": "There are no more stations with recent measurements.",
+      "reconfigure_successful_hu": "A helyszín beállítása kész.",
+      "reconfigure_successful_en": "The location is set."
     },
     "create_entry": {
       "reload_hu": "Kész. A kártyákhoz **frissítsd az oldalt** (számítógépen Ctrl+F5, telefonon zárd be és nyisd meg újra az alkalmazást). Utána a műszerfal szerkesztésekor a **Kártya hozzáadása > Kártya szerint** fülön, a **háttérsugárzás** szóra keresve találod őket.",

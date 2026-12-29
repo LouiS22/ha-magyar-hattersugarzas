@@ -18,9 +18,16 @@ from custom_components.hattersugarzas.const import (
     DOMAIN,
     level_for,
 )
+from custom_components.hattersugarzas.diagnostics import (
+    async_get_config_entry_diagnostics,
+)
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
-from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import (
+    device_registry as dr,
+    entity_registry as er,
+    issue_registry as ir,
+)
 from homeassistant.setup import async_setup_component
 
 RAW = (Path(__file__).parent / "RAD.json").read_text(encoding="utf-8")
@@ -391,3 +398,111 @@ async def test_manual_update(hass, freezer, aioclient_mock):
     )
     await hass.async_block_till_done(wait_background_tasks=True)
     assert hass.states.get(VALUE).state == "80.0"
+
+
+@pytest.mark.parametrize(
+    "wrong_time", ["2026-12-28 09:00:00", "2026-12-29 07:50:00", "2027-01-15 08:00:00"]
+)
+async def test_wrong_timestamp_does_not_block(hass, freezer, aioclient_mock, wrong_time):
+    """Hibás, túl késői időbélyeg után is megjelenik a következő mérés."""
+    await _add(hass)
+    _source(aioclient_mock, _changed(lastMeasurement="108", lastMeasurementTime=wrong_time))
+    await _pass(hass, freezer, minutes=16)
+    _source(aioclient_mock, _changed(lastMeasurement="80", lastMeasurementTime="2026-12-28 08:20:00"))
+    await _pass(hass, freezer, minutes=16)
+    state = hass.states.get(VALUE)
+    assert state.state == "80.0"
+    assert state.attributes["measured_at"].startswith("2026-12-28T08:20")
+
+
+async def test_failure_logged_once(hass, freezer, aioclient_mock, caplog):
+    caplog.set_level("INFO")
+    await _add(hass)
+    for _ in range(2):
+        caplog.clear()
+        _source(aioclient_mock, exc=ClientError("x"))
+        for _ in range(4):
+            await _pass(hass, freezer, minutes=16)
+        _source(aioclient_mock, RAW)
+        for _ in range(2):
+            await _pass(hass, freezer, minutes=16)
+        ours = [r.levelname for r in caplog.records if r.name.endswith("hattersugarzas.coordinator") and "Finished" not in r.message]
+        assert ours == ["WARNING", "INFO"]
+
+
+async def test_diagnostics(hass):
+    entry = await _add(hass)
+    result = await async_get_config_entry_diagnostics(hass, entry)
+    assert result["station"]["value"] == 76.4
+    assert result["update_minutes"] == 15
+    assert result["last_check_ok"] is True and result["stale"] is False
+    assert str(hass.config.longitude) not in json.dumps(result, default=str)
+
+
+async def _reconfigure(hass, entry):
+    return await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "reconfigure", "entry_id": entry.entry_id}
+    )
+
+
+@pytest.mark.parametrize("language", ["hu", "en"])
+async def test_reconfigure(hass, hass_storage, language):
+    """A helyszíncsere új szenzorokat ad, a régiek és a tárolt mérés eltűnnek."""
+    options = {"language": language, "update_minutes": 60}
+    entry = await _add(hass, options)
+    result = await _reconfigure(hass, entry)
+    assert result["step_id"] == f"reconfigure_{language}"
+    assert result["description_placeholders"]["station"] == "Veszprém (HM)"
+    key = next(iter(result["data_schema"].schema))
+    assert key.default() == "199"
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"station_id": "222"}
+    )
+    await hass.async_block_till_done()
+    assert (result["type"], result["reason"]) == (
+        FlowResultType.ABORT,
+        f"reconfigure_successful_{language}",
+    )
+    assert (entry.unique_id, entry.title) == ("222", "Budapest XI. ker. (Őrezred) (HM)")
+    assert entry.options == options
+    (radiation,) = (s for s in hass.states.async_all("sensor") if "station" in s.attributes)
+    assert float(radiation.state) == 87
+    assert len(hass.states.async_all()) == 4
+    assert len(er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)) == 4
+    assert len(dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)) == 1
+    stored = hass_storage[f"{DOMAIN}.{entry.entry_id}"]["data"]["station"]
+    assert (stored["id"], stored["value"]) == ("222", 87)
+
+
+async def test_reconfigure_same_station(hass, aioclient_mock):
+    entry = await _add(hass)
+    result = await _reconfigure(hass, entry)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"station_id": "199"}
+    )
+    assert result["reason"] == "reconfigure_successful_hu"
+    assert hass.states.get(VALUE).state == "76.4"
+
+
+async def test_reconfigure_offline_or_taken(hass, aioclient_mock):
+    entry = await _add(hass)
+    other = await _start(hass)
+    await hass.config_entries.flow.async_configure(
+        other["flow_id"], {"station_id": "352", "update_minutes": "15"}
+    )
+    await hass.async_block_till_done()
+    result = await _reconfigure(hass, entry)
+    options = next(iter(result["data_schema"].schema.values())).config["options"]
+    values = [o["value"] for o in options]
+    assert "199" in values and "352" not in values
+    _source(aioclient_mock, exc=ClientError("x"))
+    result = await _reconfigure(hass, entry)
+    assert result["reason"] == "cannot_connect_hu"
+
+
+def test_all_fields_described():
+    folder = Path(__file__).parents[1] / "custom_components/hattersugarzas"
+    texts = json.loads((folder / "translations/hu.json").read_text(encoding="utf-8"))
+    for section in ("config", "options"):
+        for step in texts[section]["step"].values():
+            assert step["data"].keys() == step["data_description"].keys()

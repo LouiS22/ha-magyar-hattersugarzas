@@ -86,6 +86,14 @@ def _interval_field(default: int, language: str) -> dict[vol.Marker, Any]:
     }
 
 
+def _entry_data(station: Station) -> dict[str, str]:
+    return {
+        CONF_STATION_ID: station.id,
+        CONF_LOCATION: station.location,
+        CONF_OPERATOR: station.operator,
+    }
+
+
 class HattersugarzasConfigFlow(ConfigFlow, domain=DOMAIN):
     """Az első indításkor megjelenő varázsló."""
 
@@ -139,54 +147,105 @@ class HattersugarzasConfigFlow(ConfigFlow, domain=DOMAIN):
                 title=station.label,
                 # A nyitott oldalak csak újratöltés után ismerik meg biztosan a kártyákat.
                 description=f"reload_{self._language}",
-                data={
-                    CONF_STATION_ID: station.id,
-                    CONF_LOCATION: station.location,
-                    CONF_OPERATOR: station.operator,
-                },
+                data=_entry_data(station),
                 options={
                     CONF_LANGUAGE: self._language,
                     CONF_UPDATE_MINUTES: int(user_input[CONF_UPDATE_MINUTES]),
                 },
             )
 
-        try:
-            stations = await async_fetch_stations(async_get_clientsession(self.hass))
-        except HattersugarzasError as err:
-            _LOGGER.warning("Az állomáslista nem tölthető le: %s", err)
-            return self.async_abort(reason=f"cannot_connect_{self._language}")
-
-        # A hivatalos oldalhoz hasonlóan csak a friss adatot küldő állomások
-        # választhatók; a már felvettek kimaradnak.
-        configured = self._async_current_ids()
-        now = dt_util.utcnow()
-        self._stations = {
-            station.id: station
-            for station in stations.values()
-            if station.active and station.is_fresh(now) and station.id not in configured
-        }
-        if not self._stations:
-            return self.async_abort(reason=f"no_stations_{self._language}")
-
+        if error := await self._load_stations(self._async_current_ids()):
+            return self.async_abort(reason=f"{error}_{self._language}")
         return self.async_show_form(
             step_id=f"station_{self._language}",
             data_schema=vol.Schema(
                 {
-                    vol.Required(
-                        CONF_STATION_ID, default=self._nearest_station_id()
-                    ): SelectSelector(
-                        SelectSelectorConfig(
-                            mode=SelectSelectorMode.DROPDOWN,
-                            options=[
-                                SelectOptionDict(value=s.id, label=s.label)
-                                for s in sorted(self._stations.values(), key=sort_key)
-                            ],
-                        )
-                    ),
+                    **self._station_field(self._nearest_station_id()),
                     **_interval_field(DEFAULT_UPDATE_MINUTES, self._language),
                 }
             ),
         )
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Másik helyszín választása a meglévő bejegyzéshez."""
+        self._language = language_of(self._get_reconfigure_entry().options)
+        return await self._reconfigure_step()
+
+    async def async_step_reconfigure_hu(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Helyszíncsere magyarul."""
+        return await self._reconfigure_step(user_input)
+
+    async def async_step_reconfigure_en(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Helyszíncsere angolul."""
+        return await self._reconfigure_step(user_input)
+
+    async def _reconfigure_step(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        entry = self._get_reconfigure_entry()
+        current: str = entry.data[CONF_STATION_ID]
+        done = f"reconfigure_successful_{self._language}"
+        if user_input is not None:
+            station = self._stations[user_input[CONF_STATION_ID]]
+            if station.id == current:
+                return self.async_abort(reason=done)
+            await self.async_set_unique_id(station.id)
+            self._abort_if_unique_id_configured(
+                error=f"already_configured_{self._language}"
+            )
+            return self.async_update_reload_and_abort(
+                entry,
+                unique_id=station.id,
+                title=station.label,
+                data=_entry_data(station),
+                reason=done,
+            )
+
+        if error := await self._load_stations(self._async_current_ids() - {current}):
+            return self.async_abort(reason=f"{error}_{self._language}")
+        default = current if current in self._stations else self._nearest_station_id()
+        return self.async_show_form(
+            step_id=f"reconfigure_{self._language}",
+            data_schema=vol.Schema(self._station_field(default)),
+            description_placeholders={"station": entry.title},
+        )
+
+    async def _load_stations(self, exclude: set[str | None]) -> str | None:
+        """A választható állomások letöltése; hiba esetén annak kulcsa."""
+        try:
+            stations = await async_fetch_stations(async_get_clientsession(self.hass))
+        except HattersugarzasError as err:
+            _LOGGER.warning("Az állomáslista nem tölthető le: %s", err)
+            return "cannot_connect"
+
+        # A hivatalos oldalhoz hasonlóan csak a friss adatot küldő állomások
+        # választhatók; a már felvettek kimaradnak.
+        now = dt_util.utcnow()
+        self._stations = {
+            station.id: station
+            for station in stations.values()
+            if station.active and station.is_fresh(now) and station.id not in exclude
+        }
+        return None if self._stations else "no_stations"
+
+    def _station_field(self, default: str) -> dict[vol.Marker, Any]:
+        return {
+            vol.Required(CONF_STATION_ID, default=default): SelectSelector(
+                SelectSelectorConfig(
+                    mode=SelectSelectorMode.DROPDOWN,
+                    options=[
+                        SelectOptionDict(value=s.id, label=s.label)
+                        for s in sorted(self._stations.values(), key=sort_key)
+                    ],
+                )
+            )
+        }
 
     def _nearest_station_id(self) -> str:
         """Az otthonhoz legközelebbi állomás az előre kiválasztott érték."""

@@ -33,11 +33,19 @@ Másold a `custom_components/hattersugarzas` mappát a konfigurációs mappád `
 
 A listában azok az állomások szerepelnek, amelyek az elmúlt 24 órában küldtek adatot.
 Több településen több üzemeltető is mér, ezért áll a név után zárójelben az üzemeltető.
-Másik helyszínhez add hozzá újra az integrációt, a régit pedig szükség esetén töröld.
+További helyszínhez add hozzá újra az integrációt.
 
 ### Nyelv
 
 A kártyák, a szenzorok és a beállító ablakok alapból magyarul jelennek meg, akkor is, ha a Home Assistant angol nyelvű. Az angolt az integráció fogaskerék ikonjával választhatod, több helyszínnél mindegyiknél külön. A kártyákon a **Nyelv / Language** mezővel ettől eltérő nyelv is megadható.
+
+### Helyszín módosítása
+
+Az integráció oldalán, a helyszín ⋮ menüjében válaszd az **Újrakonfigurálás** pontot.
+
+- Az új helyszín új szenzorokat kap, a régiek törlődnek, így a két állomás előzményei nem keverednek.
+- Az automatizálásokban az új azonosítókat kell megadni.
+- Ha csak egy helyszín van beállítva, a kártyák maguktól az újra váltanak. Az egyedi névvel ellátott kártyákon a szenzort neked kell kiválasztanod.
 
 ### Frissítés gyakorisága
 
@@ -114,6 +122,17 @@ actions:
 1. Ellenőrizd, hogy az integráció szerepel-e az **Eszközök és szolgáltatások** oldalon. A kártyákat az integráció tölti be, a HACS-letöltés önmagában nem elég.
 2. Indítsd újra a Home Assistantot, majd töltsd újra az oldalt Ctrl+F5-tel. Telefonon zárd be teljesen, majd nyisd meg újra az alkalmazást.
 3. A kártyaválasztóban a **Kártya szerint** fülön keress. Az **Entitás szerint** fülön a kártyák a javaslatok alatt, a **Közösség** részben vannak.
+
+## Hibakeresés
+
+Az integráció oldalán, a helyszín ⋮ menüjében a **Diagnosztikai adatok letöltése** pont elmenti a beállításokat, az utolsó mérést és az ellenőrzések idejét. A fájl nem tartalmazza az otthonod helyét. Hibát a [hibajelentések](https://github.com/LouiS22/ha-magyar-hattersugarzas/issues) között tudsz bejelenteni, ezt a fájlt is csatolva.
+
+## Eltávolítás
+
+1. **Beállítások > Eszközök és szolgáltatások > Háttérsugárzás Magyarország**: a helyszín ⋮ menüjében válaszd a **Törlés** pontot. Ha több helyszín van, mindegyiknél.
+2. Vedd le a kártyákat a műszerfalról.
+3. HACS-ban a bejegyzés ⋮ menüjében válaszd az eltávolítást. Kézi telepítésnél töröld a `custom_components/hattersugarzas` mappát.
+4. Indítsd újra a Home Assistantot.
 
 ## Változások
 

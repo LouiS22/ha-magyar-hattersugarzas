@@ -1,5 +1,26 @@
 # Kiadási napló
 
+## 1.3.0 (2026-12-29)
+
+A helyszín utólag is módosítható, és hibakereséshez letölthető az integráció állapota.
+
+### Újdonságok
+
+- **Helyszín módosítása:** az integráció ⋮ menüjében az **Újrakonfigurálás** ponttal. Az új helyszín új szenzorokat kap, így a két állomás előzményei nem keverednek.
+- **Diagnosztika:** ugyanebből a menüből letölthető a beállítás, az utolsó mérés és az ellenőrzések ideje.
+- Ha egyetlen helyszín van beállítva, a kártyák helyszíncsere után maguktól az újra váltanak, kivéve, ha egyedi nevük van.
+
+### Javítások
+
+- Ha a forrás egyszer hibás, túl késői időpontot adott meg egy méréshez, a kártya addig nem frissült, amíg az az időpont el nem múlt.
+- Kieséskor egyetlen sor kerül a naplóba, majd még egy, amikor az adatsor újra elérhető. Eddig minden sikertelen lekérdezés külön sort írt.
+- A beállító ablakokban minden mezőhöz tartozik magyarázat.
+
+### Frissítés
+
+- Frissítés után indítsd újra a Home Assistantot, majd töltsd újra az oldalt (Ctrl+F5, telefonon zárd be és nyisd meg újra az alkalmazást).
+- A meglévő szenzorok azonosítói nem változnak.
+
 ## 1.2.0 (2026-12-28)
 
 Az integráció gyakrabban is kereshet frissítést.

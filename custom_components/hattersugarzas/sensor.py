@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -74,7 +75,7 @@ class RadiationSensor(HattersugarzasEntity, SensorEntity):
                 station.measured_at.isoformat() if station.measured_at else None
             ),
             "level": level,
-            "level_color": LEVEL_COLORS.get(level),
+            "level_color": LEVEL_COLORS[level] if level else None,
             "stale": self.coordinator.stale,
         }
 
@@ -92,5 +93,5 @@ class MeasuredAtSensor(HattersugarzasEntity, SensorEntity):
     """A legutóbbi mérés időpontja; régi adatnál is látszik."""
 
     @property
-    def native_value(self):
+    def native_value(self) -> datetime | None:
         return self.coordinator.data.measured_at

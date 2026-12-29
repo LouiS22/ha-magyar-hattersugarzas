@@ -8,11 +8,15 @@ from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import config_validation as cv, issue_registry as ir
+from homeassistant.helpers import (
+    config_validation as cv,
+    device_registry as dr,
+    issue_registry as ir,
+)
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
-from .const import DOMAIN, SOURCE_TZ, SOURCE_URL
+from .const import CONF_STATION_ID, DOMAIN, SOURCE_TZ, SOURCE_URL
 from .coordinator import (
     HattersugarzasConfigEntry,
     HattersugarzasCoordinator,
@@ -44,6 +48,7 @@ async def async_setup_entry(
     coordinator = HattersugarzasCoordinator(hass, entry)
     await coordinator.async_start()
     entry.runtime_data = coordinator
+    _remove_previous_station(hass, entry)
 
     @callback
     def update_issue() -> None:
@@ -68,6 +73,18 @@ async def async_remove_entry(
 ) -> None:
     """A tárolt mérés törlése a mérőállomással együtt."""
     await store_of(hass, entry).async_remove()
+
+
+@callback
+def _remove_previous_station(
+    hass: HomeAssistant, entry: HattersugarzasConfigEntry
+) -> None:
+    """Helyszíncsere után a korábbi állomás eszközének és szenzorainak törlése."""
+    registry = dr.async_get(hass)
+    current = (DOMAIN, entry.data[CONF_STATION_ID])
+    for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
+        if current not in device.identifiers:
+            registry.async_remove_device(device.id)
 
 
 def _issue_id(entry: HattersugarzasConfigEntry) -> str:

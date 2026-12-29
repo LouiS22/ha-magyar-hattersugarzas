@@ -46,7 +46,7 @@ type HattersugarzasConfigEntry = ConfigEntry[HattersugarzasCoordinator]
 
 def language_of(options: Mapping[str, Any]) -> str:
     """A választott nyelv; az 1.0.3 előtt létrehozott bejegyzésekben még nincs."""
-    return options.get(CONF_LANGUAGE, DEFAULT_LANGUAGE)
+    return str(options.get(CONF_LANGUAGE, DEFAULT_LANGUAGE))
 
 
 def update_minutes_of(options: Mapping[str, Any]) -> int:
@@ -60,7 +60,9 @@ def update_minutes_of(options: Mapping[str, Any]) -> int:
     return DEFAULT_UPDATE_MINUTES if hours == OLD_DEFAULT_UPDATE_HOURS else hours * 60
 
 
-def store_of(hass: HomeAssistant, entry: HattersugarzasConfigEntry) -> Store:
+def store_of(
+    hass: HomeAssistant, entry: HattersugarzasConfigEntry
+) -> Store[dict[str, Any]]:
     """A helyszín utolsó mérésének tárolója."""
     return Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
 
@@ -83,6 +85,7 @@ class HattersugarzasCoordinator(DataUpdateCoordinator[Station]):
         self.last_checked: datetime | None = None
         self.last_check_ok = True
         self._store = store_of(hass, entry)
+        self._failure_logged = False
 
     async def async_start(self) -> None:
         """Indulás a tárolt értékkel; lekérdezés csak akkor, ha még nincs ilyen."""
@@ -91,11 +94,16 @@ class HattersugarzasCoordinator(DataUpdateCoordinator[Station]):
 
     async def _async_restore(self) -> bool:
         stored = await self._store.async_load()
+        if stored is None:
+            return False
         try:
             station = Station.from_dict(stored["station"])
             checked = datetime.fromisoformat(stored["last_checked"])
             check_ok = bool(stored["last_check_ok"])
         except (KeyError, TypeError, ValueError):
+            return False
+        # Helyszíncsere után a régi állomás mérése nem jelenhet meg.
+        if station.id != self.config_entry.data[CONF_STATION_ID]:
             return False
         now = dt_util.utcnow()
         # A visszaállított óra ne tolja ki a következő ellenőrzést.
@@ -141,11 +149,21 @@ class HattersugarzasCoordinator(DataUpdateCoordinator[Station]):
             if self.data is None:
                 raise
             # Az utolsó ismert mérés marad, a következő ellenőrzés újra próbálja.
-            _LOGGER.warning("%s: %s", self.config_entry.title, err)
+            # A kiesés egyszer kerül a naplóba, nem minden ellenőrzéskor.
+            if not self._failure_logged:
+                _LOGGER.warning("%s: %s", self.config_entry.title, err)
+                self._failure_logged = True
             station, self.last_check_ok = self.data, False
         else:
+            if self._failure_logged:
+                _LOGGER.info("%s: az adatsor újra elérhető", self.config_entry.title)
+                self._failure_logged = False
             self.last_check_ok = True
-            if self.data is not None and not _is_newer(station, self.data):
+            # Hiányos adatnál az utolsó teljes mérés marad. A mérések idejét nem
+            # hasonlítjuk össze: egy hibás időbélyeg miatt beragadna az érték.
+            if self.data is not None and (
+                station.value is None or station.measured_at is None
+            ):
                 station = self.data
         self.last_checked = dt_util.utcnow()
         await self._store.async_save(
@@ -176,10 +194,3 @@ class HattersugarzasCoordinator(DataUpdateCoordinator[Station]):
             translation_key=f"{key}_{self.language}",
             translation_placeholders=placeholders,
         )
-
-
-def _is_newer(new: Station, old: Station) -> bool:
-    """Teljes és a tároltnál nem régebbi mérés-e."""
-    if new.value is None or new.measured_at is None:
-        return False
-    return old.measured_at is None or new.measured_at >= old.measured_at

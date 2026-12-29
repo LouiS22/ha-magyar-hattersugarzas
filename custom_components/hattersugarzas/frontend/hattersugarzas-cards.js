@@ -125,6 +125,19 @@
     return sibling(hass, configured, "radiation") || configured;
   }
 
+  /**
+   * Helyszíncsere után a kártyán megadott szenzor már nem létezik. Ha csak egy helyszín
+   * van, a kártya arra vált. Egyedi névnél nem, mert az a régi helyszínt nevezheti meg.
+   */
+  function entityOf(hass, config) {
+    const id = config.entity;
+    if (id && !config.name && !hass.entities?.[id] && !hass.states[id]) {
+      const all = Object.values(hass.entities || {}).filter(isRadiation);
+      if (all.length === 1) return all[0].entity_id;
+    }
+    return findEntity(hass, id);
+  }
+
   /* ---------- Közös alap ---------- */
 
   const BASE_CSS = `
@@ -202,7 +215,7 @@
 
     _update() {
       if (!this._hass || !this._config) return;
-      this._entity = findEntity(this._hass, this._config.entity);
+      this._entity = entityOf(this._hass, this._config);
       const state = this._hass.states[this._entity];
       const lang = pickLang(this._config, this._hass, this._entity);
       if (this._last && this._last.state === state && this._last.entity === this._entity && this._last.lang === lang) return;
