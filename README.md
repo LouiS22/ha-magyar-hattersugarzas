@@ -6,7 +6,7 @@ Egy kiválasztott magyar mérőállomás háttérsugárzási adatát hozza be a 
 
 ![A kártyák sötét és világos témában](docs/kartyak.webp)
 
-*Mintaadatok: a grafikonok előzménye és a barcsi 322 nSv/h nem valós mérés.*
+*Mintaadatok: a grafikonok előzménye és a barcsi 322 nSv/h nem valós mérés. A rétsági kártya azt mutatja, amikor 24 órán túl nincs új adat.*
 
 ## Telepítés
 
@@ -29,11 +29,12 @@ Másold a `custom_components/hattersugarzas` mappát a konfigurációs mappád `
 3. **Frissítsd az oldalt**: számítógépen Ctrl+F5, telefonon zárd be teljesen, majd nyisd meg újra az alkalmazást.
 4. A műszerfal szerkesztésekor: **Kártya hozzáadása > Kártya szerint**, és keress a „háttérsugárzás” szóra. Az **Entitás szerint** fülön a helyszín szenzorát kiválasztva is megjelennek (Home Assistant 2026.6-tól).
 
-<img src="docs/helyszin.webp" width="320" alt="A helyszín kiválasztása legördülő menüből">
+<img src="docs/helyszin.webp" width="320" alt="A helyszín és a frissítés gyakoriságának kiválasztása">
 
-A listában azok az állomások szerepelnek, amelyek az elmúlt 24 órában küldtek adatot.
-Több településen több üzemeltető is mér, ezért áll a név után zárójelben az üzemeltető.
-További helyszínhez add hozzá újra az integrációt.
+- Az előre kiválasztott állomás az otthonodhoz legközelebbi.
+- A listában azok az állomások szerepelnek, amelyek az elmúlt 24 órában küldtek adatot.
+- Több településen több üzemeltető is mér, akár eltérő értékekkel, ezért áll a név után zárójelben az üzemeltető.
+- További helyszínhez add hozzá újra az integrációt.
 
 ### Nyelv
 
@@ -52,20 +53,54 @@ Az integráció oldalán, a helyszín ⋮ menüjében válaszd az **Újrakonfigu
 Az integráció 15 perc és 24 óra között beállítható időnként nézi meg, van-e új mérés. Alapból 15 percenként, később a fogaskerék ikonnal módosíthatod.
 
 - A Home Assistant újraindításakor nincs lekérdezés: az utolsó tárolt mérés látszik, és az eredeti ütemezés folytatódik.
-- Ha soron kívül szeretnél frissíteni, használd a `homeassistant.update_entity` műveletet a helyszín szenzorán.
+- Ha a forrás éppen nem érhető el, az utolsó mérés látszik, és a következő esedékes időpontban újra próbálkozik.
+- Ha soron kívül szeretnél frissíteni, használd a `homeassistant.update_entity` műveletet a helyszín szenzorán:
+
+```yaml
+action: homeassistant.update_entity
+data:
+  entity_id: sensor.veszprem_hm_hattersugarzas
+```
 
 ### Jelzés, ha nincs új adat
 
-Ha 24 órán túl sem érkezik új mérés, az utolsó érték látható marad, és ezt jelzik a kártyák, a **Beállítások > Rendszer > Javítások** oldal és az **Elavult adat** érzékelő. Az integráció ezt az ellenőrzésekkor vizsgálja, ezért a jelzés legfeljebb egy ellenőrzésnyi időt késhet.
+Ha 24 órán túl sem érkezik új mérés, az utolsó érték látható marad, és ezt jelzik a kártyák, a **Beállítások > Rendszer > Javítások** oldal és az **Elavult adat** érzékelő. A jelzés magától megszűnik, amint új mérés érkezik. Az integráció ezt az ellenőrzésekkor vizsgálja, ezért a jelzés legfeljebb egy ellenőrzésnyi időt késhet.
+
+### Frissítés új verzióra
+
+1. Töltsd le az új verziót HACS-ban.
+2. Indítsd újra a Home Assistantot.
+3. Töltsd újra az oldalt: számítógépen Ctrl+F5, telefonon zárd be teljesen, majd nyisd meg újra az alkalmazást. Enélkül a régi kártyák maradnak betöltve, és a beállító ablakban felirat helyett kulcs jelenhet meg, például `update_minutes`.
 
 ## Szenzorok
 
-| Szenzor | Tartalom |
+Minden helyszínhez négy szenzor tartozik. Az azonosítókban a település és az üzemeltető szerepel, például:
+
+| Szenzor | Azonosító | Tartalom |
+|---|---|---|
+| Háttérsugárzás | `sensor.veszprem_hm_hattersugarzas` | mért érték, nSv/h |
+| Sugárzási szint | `sensor.veszprem_hm_sugarzasi_szint` | `normal`, `warning` vagy `alert` (Normál érték, Figyelmeztetés, Riasztás) |
+| Mérés időpontja | `sensor.veszprem_hm_meres_idopontja` | az állomás utolsó mérése |
+| Elavult adat | `binary_sensor.veszprem_hm_elavult_adat` | bekapcsol, ha 24 órán túl nincs új mérés |
+
+Ha hozzáadáskor az angol nyelvet választod, az azonosítók is angolok lesznek, például `sensor.veszprem_hm_background_radiation`. A nyelv későbbi módosítása az azonosítókat nem változtatja meg.
+
+A **Háttérsugárzás** szenzor attribútumai:
+
+| Attribútum | Tartalom |
 |---|---|
-| Háttérsugárzás | mért érték, nSv/h |
-| Sugárzási szint | `normal`, `warning` vagy `alert` (Normál érték, Figyelmeztetés, Riasztás) |
-| Mérés időpontja | az állomás utolsó mérése |
-| Elavult adat | bekapcsol, ha 24 órán túl nincs új mérés; attribútumai az utolsó és a következő ellenőrzés ideje |
+| `station`, `operator`, `station_code` | a mérőállomás neve, üzemeltetője és kódja |
+| `measured_at` | a mérés időpontja |
+| `level`, `level_color` | a sugárzási szint és a hozzá tartozó szín |
+| `stale` | `true`, ha 24 órán túl nincs új mérés |
+
+Az **Elavult adat** érzékelő attribútumai:
+
+| Attribútum | Tartalom |
+|---|---|
+| `last_checked` | az utolsó ellenőrzés ideje |
+| `last_check_ok` | sikerült-e az utolsó ellenőrzés |
+| `next_check` | a következő ellenőrzés ideje |
 
 ## Színkódok (az adatforrás szerint)
 
@@ -77,28 +112,41 @@ Ha 24 órán túl sem érkezik új mérés, az utolsó érték látható marad, 
 
 ## Kártyák
 
-A kártyák az irányítópult kártyaválasztójában „Háttérsugárzás” néven találhatók.
-Erőforrást nem kell külön felvenni.
+A kártyákat a műszerfal kártyaválasztójában „Háttérsugárzás” néven találod, erőforrást nem kell külön felvenni. Minden kártya egyetlen helyszín adatát mutatja, és grafikus szerkesztővel állítható be. A kártyára, az idősornál a fejlécére koppintva megnyílnak a szenzor részletei.
 
-| Kártya | Típus |
-|---|---|
-| Műszer | `custom:hattersugarzas-gauge-card` |
-| Színskála | `custom:hattersugarzas-scale-card` |
-| Sugárjel | `custom:hattersugarzas-symbol-card` |
-| Idősor | `custom:hattersugarzas-history-card` |
-| Kompakt | `custom:hattersugarzas-compact-card` |
+| Kártya | Típus | Mit mutat |
+|---|---|---|
+| Műszer | `custom:hattersugarzas-gauge-card` | félköríves skála a három színzónával |
+| Színskála | `custom:hattersugarzas-scale-card` | vízszintes sáv a színkódok magyarázatával |
+| Sugárjel | `custom:hattersugarzas-symbol-card` | nagy sugárjel a szint színében, figyelmeztetéskor és riasztáskor pulzál |
+| Idősor | `custom:hattersugarzas-history-card` | grafikon minimummal, átlaggal és maximummal |
+| Kompakt | `custom:hattersugarzas-compact-card` | egysoros kártya |
+
+A beállításokat egyik kártyánál sem kötelező megadni:
+
+| Beállítás | Kártya | Leírás |
+|---|---|---|
+| `entity` | mind | a helyszín szenzora; ha hiányzik, az elsőként talált helyszín |
+| `name` | mind | egyedi név az állomás neve helyett |
+| `language` | mind | `hu` vagy `en`; ha hiányzik, az integrációban választott nyelv |
+| `hours` | idősor | `12`, `24`, `72`, `168` vagy `720` óra; alapból `24` |
 
 ```yaml
 type: custom:hattersugarzas-history-card
-entity: sensor.veszprem_hm_hattersugarzas  # elhagyható, ha egy helyszín van beállítva
-name: Otthon                               # elhagyható
-language: hu                               # elhagyható; hu vagy en, alapból az integrációban választott nyelv
-hours: "24"                                # csak az idősornál: 12, 24, 72, 168 vagy 720
+entity: sensor.veszprem_hm_hattersugarzas
+name: Otthon
+hours: "168"
 ```
 
-Az idősor a Home Assistant saját előzményeiből épül, ezért a telepítés után fokozatosan telik meg.
+Az idősorról:
 
-## Automatizálás riasztásra
+- A Home Assistant saját előzményeiből épül, ezért a telepítés után fokozatosan telik meg.
+- 72 óráig a rögzített értékeket, azon túl óránkénti átlagokat mutat.
+- Az időtengelyen az az idő látszik, amikor az érték megérkezett a Home Assistantba, nem a mérés ideje.
+
+## Automatizálás
+
+Értesítés, ha a szint figyelmeztetésre vagy riasztásra vált:
 
 ```yaml
 triggers:
@@ -111,8 +159,23 @@ actions:
       message: "Megemelkedett háttérsugárzás: {{ states('sensor.veszprem_hm_hattersugarzas') }} nSv/h"
 ```
 
+Értesítés, ha 24 órán túl nincs új mérés:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.veszprem_hm_elavult_adat
+    to: "on"
+actions:
+  - action: notify.notify
+    data:
+      message: "24 órán túl nem érkezett új háttérsugárzási adat."
+```
+
 ## Jó tudni
 
+- Rövid ideig eltérő értéket láthatsz itt és a hivatalos oldalon, mert az nagyjából 10 percenként frissül, az integráció pedig a beállított időnként ellenőrzi. Összehasonlításkor a **Mérés** időpontját is nézd: ha az egyezik, az értéknek is egyeznie kell.
+- A kártyák egészre kerekítve mutatják az értéket, a pontos szám a szenzor állapotában van.
 - A forrás nem jelöl időzónát. Az integráció ugyanazt az időpontot mutatja, mint a hivatalos oldal.
 - Az integrációnak Home Assistant 2026.3-tól jelenik meg saját ikonja.
 - Veszélyhelyzetben a hatóságok tájékoztatása az irányadó.

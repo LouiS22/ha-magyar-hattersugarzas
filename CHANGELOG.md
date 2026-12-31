@@ -1,5 +1,15 @@
 # Kiadási napló
 
+## 1.3.1 (2026-12-31)
+
+A dokumentáció frissítése. Az integráció és a kártyák működése nem változik.
+
+### Változások
+
+- Új képek a jelenlegi kártyákról és a beállító ablakról.
+- A README kiegészült a szenzorok azonosítóival és attribútumaival, a kártyák leírásával és beállításaival, a frissítés lépéseivel és egy új automatizálási mintával.
+- Leírás arról, miért térhet el rövid ideig az érték a hivatalos oldalétól.
+
 ## 1.3.0 (2026-12-29)
 
 A helyszín utólag is módosítható, és hibakereséshez letölthető az integráció állapota.
@@ -32,7 +42,7 @@ Az integráció gyakrabban is kereshet frissítést.
 
 ### Frissítés
 
-- Frissítés után indítsd újra a Home Assistantot.
+- Frissítés után indítsd újra a Home Assistantot, majd töltsd újra az oldalt. Enélkül a beállító ablakban felirat helyett `update_minutes` jelenhet meg.
 - Ha eddig az alapértelmezett 3 óra volt beállítva, 15 percre vált. Minden más beállított érték megmarad.
 - Ha továbbra is 3 óránként szeretnéd, az integráció fogaskerék ikonjával állíthatod vissza.
 
