@@ -711,6 +711,7 @@
     if (window.customCards.some((c) => c.type === type)) continue;
     window.customCards.push({
       type, preview: true,
+      documentationURL: "https://github.com/LouiS22/ha-magyar-hattersugarzas#kártyák",
       // A kártyaválasztó megnyitásakor dől el, hogy az integráció nyelve éppen mi.
       get name() { return currentText().cards[key][0]; },
       get description() { return currentText().cards[key][1]; },

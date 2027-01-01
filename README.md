@@ -8,11 +8,24 @@ Egy kiválasztott magyar mérőállomás háttérsugárzási adatát hozza be a 
 
 *Mintaadatok: a grafikonok előzménye és a barcsi 322 nSv/h nem valós mérés. A rétsági kártya azt mutatja, amikor 24 órán túl nincs új adat.*
 
+<!-- ha-marketplace:exclude-start -->
 ## Telepítés
 
 Home Assistant 2026.2 vagy újabb kell hozzá.
 
-### HACS-szal
+### Marketplace-ből (Home Assistant 2026.11-től)
+
+A HACS a 2026.11-es verziótól Marketplace néven a Home Assistant része.
+
+[![Megnyitás a Home Assistantban](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=LouiS22&repository=ha-magyar-hattersugarzas&category=integration)
+
+Vagy kézzel:
+
+1. **Beállítások > Marketplace > Hozzáadás hivatkozásból**: a **GitHub-hivatkozás** mezőbe illeszd be ezt a címet: `https://github.com/LouiS22/ha-magyar-hattersugarzas`. Ha még nem kapcsoltad össze a GitHub-fiókoddal, előbb ezt kéri.
+2. Nyisd meg a listában a **Háttérsugárzás Magyarország** bejegyzést, és válaszd a **Telepítés** gombot.
+3. Ha a Home Assistant újraindítást kér, indítsd újra.
+
+### HACS-szal (Home Assistant 2026.10-ig)
 
 1. HACS > ⋮ > **Egyéni tárolók**: add hozzá ezt a címet: `https://github.com/LouiS22/ha-magyar-hattersugarzas`, típusa **Integráció**.
 2. Keresd meg a **Háttérsugárzás Magyarország** bejegyzést, és töltsd le.
@@ -21,8 +34,11 @@ Home Assistant 2026.2 vagy újabb kell hozzá.
 ### Kézzel
 
 Másold a `custom_components/hattersugarzas` mappát a konfigurációs mappád `custom_components` könyvtárába, majd indítsd újra a Home Assistantot.
+<!-- ha-marketplace:exclude-end -->
 
 ## Beállítás
+
+[![Integráció hozzáadása](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=hattersugarzas)
 
 1. **Beállítások > Eszközök és szolgáltatások > Integráció hozzáadása > Háttérsugárzás Magyarország**.
 2. Válaszd ki a nyelvet (alapból magyar), majd a helyszínt a legördülő menüből és a frissítés gyakoriságát.
@@ -68,7 +84,7 @@ Ha 24 órán túl sem érkezik új mérés, az utolsó érték látható marad, 
 
 ### Frissítés új verzióra
 
-1. Töltsd le az új verziót HACS-ban.
+1. Telepítsd az új verziót: a **Beállítások > Frissítések** oldalon, Home Assistant 2026.10-ig pedig a HACS-ban.
 2. Indítsd újra a Home Assistantot.
 3. Töltsd újra az oldalt: számítógépen Ctrl+F5, telefonon zárd be teljesen, majd nyisd meg újra az alkalmazást. Enélkül a régi kártyák maradnak betöltve, és a beállító ablakban felirat helyett kulcs jelenhet meg, például `update_minutes`.
 
@@ -182,7 +198,7 @@ actions:
 
 ## Ha a kártyák nem jelennek meg
 
-1. Ellenőrizd, hogy az integráció szerepel-e az **Eszközök és szolgáltatások** oldalon. A kártyákat az integráció tölti be, a HACS-letöltés önmagában nem elég.
+1. Ellenőrizd, hogy az integráció szerepel-e az **Eszközök és szolgáltatások** oldalon. A kártyákat az integráció tölti be, a letöltés önmagában nem elég.
 2. Indítsd újra a Home Assistantot, majd töltsd újra az oldalt Ctrl+F5-tel. Telefonon zárd be teljesen, majd nyisd meg újra az alkalmazást.
 3. A kártyaválasztóban a **Kártya szerint** fülön keress. Az **Entitás szerint** fülön a kártyák a javaslatok alatt, a **Közösség** részben vannak.
 
@@ -194,7 +210,7 @@ Az integráció oldalán, a helyszín ⋮ menüjében a **Diagnosztikai adatok l
 
 1. **Beállítások > Eszközök és szolgáltatások > Háttérsugárzás Magyarország**: a helyszín ⋮ menüjében válaszd a **Törlés** pontot. Ha több helyszín van, mindegyiknél.
 2. Vedd le a kártyákat a műszerfalról.
-3. HACS-ban a bejegyzés ⋮ menüjében válaszd az eltávolítást. Kézi telepítésnél töröld a `custom_components/hattersugarzas` mappát.
+3. A Marketplace-ben (Home Assistant 2026.10-ig a HACS-ban) a bejegyzés ⋮ menüjében válaszd az eltávolítást. Kézi telepítésnél töröld a `custom_components/hattersugarzas` mappát.
 4. Indítsd újra a Home Assistantot.
 
 ## Változások
@@ -203,11 +219,17 @@ A változatok leírása a [kiadási naplóban](CHANGELOG.md) olvasható.
 
 ## Tesztek
 
+Python 3.14 kell hozzájuk.
+
 ```
-pip install pytest-homeassistant-custom-component home-assistant-frontend
+pip install pytest-homeassistant home-assistant-frontend
 python -m pytest
 ```
 
 ---
 
 Nem hivatalos projekt, nem áll kapcsolatban a katasztrófavédelemmel. Licenc: [MIT](LICENSE).
+
+---
+
+**English:** background radiation from a selected Hungarian monitoring station, with five dashboard cards and a notice when no new data has arrived for 24 hours. Data comes from the Hungarian disaster management authority. In **Settings > Marketplace > Add from link**, enter `https://github.com/LouiS22/ha-magyar-hattersugarzas` and install it (on Home Assistant 2026.10 or older, add it to HACS as a custom repository, type: Integration, and restart). Then add the **Háttérsugárzás Magyarország** integration and choose **English** in the first step. Reload the page, then add the cards from the **By card** tab. Unofficial project.
