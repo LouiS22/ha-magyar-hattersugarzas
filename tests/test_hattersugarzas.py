@@ -3,11 +3,10 @@
 from datetime import timedelta
 import json
 from pathlib import Path
-from unittest.mock import patch
 
 from aiohttp import ClientError
 import pytest
-from pytest_homeassistant_custom_component.common import (
+from pytest_homeassistant.common import (
     MockConfigEntry,
     async_fire_time_changed,
 )
@@ -21,6 +20,7 @@ from custom_components.hattersugarzas.const import (
 from custom_components.hattersugarzas.diagnostics import (
     async_get_config_entry_diagnostics,
 )
+from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from homeassistant.helpers import (
@@ -46,17 +46,11 @@ def _setup(hass, freezer, aioclient_mock):
     hass.config.language = "hu"
     hass.config.latitude, hass.config.longitude = 47.12, 17.91
     aioclient_mock.get(DATA_URL, text=RAW)
-    with (
-        patch("custom_components.hattersugarzas.add_extra_js_url") as js,
-        patch("homeassistant.setup._async_process_dependencies", return_value=[]),
-        patch.object(hass, "http", create=True) as http,
-    ):
 
-        async def _register(paths):
-            assert Path(paths[0].path).is_file()
 
-        http.async_register_static_paths = _register
-        yield js
+def _scripts(hass):
+    """A kártyáknak a felület minden oldalán betöltött szkriptjei."""
+    return [url for url in hass.data[DATA_EXTRA_MODULE_URL].urls if DOMAIN in url]
 
 
 def _changed(**values):
@@ -231,11 +225,50 @@ async def test_sensors(hass, _setup):
         == "2026-12-28T06:50:00+00:00"
     )
     assert len(hass.states.async_all("sensor")) == 3
-    _setup.assert_called_once_with(
-        hass, f"/hattersugarzas/hattersugarzas-cards.js?v={VERSION}"
-    )
+    assert _scripts(hass) == [f"/hattersugarzas/hattersugarzas-cards.js?v={VERSION}"]
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert entry.state is ConfigEntryState.NOT_LOADED
+    assert _scripts(hass) == []
+
+
+async def test_cards_served(hass, hass_client):
+    await _add(hass)
+    client = await hass_client()
+    response = await client.get(_scripts(hass)[0])
+    assert response.status == 200
+    assert "customCards" in await response.text()
+    # Gyorsítótárazás nélkül frissítés után nem maradhat régi fájl a böngészőben.
+    assert "max-age" not in response.headers.get("Cache-Control", "")
+
+
+async def test_cards_stay_until_last_location(hass):
+    """A kártyák addig töltődnek be, amíg legalább egy helyszín megvan."""
+    first = await _add(hass)
+    second = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id="189",
+        title="Második",
+        data={"station_id": "189", "location": "Második", "operator": "HM"},
+    )
+    second.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(second.entry_id)
+    await hass.async_block_till_done()
+    assert len(_scripts(hass)) == 1
+
+    await hass.config_entries.async_remove(first.entry_id)
+    assert len(_scripts(hass)) == 1
+    await hass.config_entries.async_remove(second.entry_id)
+    assert _scripts(hass) == []
+
+
+async def test_cards_load_during_outage(hass, aioclient_mock):
+    """Ha induláskor nem érhető el a forrás, a kártyák akkor is betöltődnek."""
+    _source(aioclient_mock, exc=ClientError())
+    entry = await _add(hass)
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    assert len(_scripts(hass)) == 1
+    await hass.config_entries.async_remove(entry.entry_id)
+    assert _scripts(hass) == []
 
 
 def _source(aioclient_mock, body=None, exc=None):

@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.components.frontend import add_extra_js_url, remove_extra_js_url
 from homeassistant.components.http import StaticPathConfig
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import (
@@ -26,25 +27,46 @@ from .coordinator import (
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
 
-CARDS_URL = f"/{DOMAIN}/{DOMAIN}-cards.js"
-CARDS_FILE = Path(__file__).parent / "frontend" / f"{DOMAIN}-cards.js"
+FRONTEND_URL = f"/{DOMAIN}"
+FRONTEND_DIR = Path(__file__).parent / "frontend"
+CARDS_URL = f"{FRONTEND_URL}/{DOMAIN}-cards.js"
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """A kártyák elérhetővé tétele; külön erőforrást nem kell felvenni."""
+    """A kártyák mappája; újraindításig megmarad, ezért csak egyszer kell felvenni."""
     await hass.http.async_register_static_paths(
-        [StaticPathConfig(CARDS_URL, str(CARDS_FILE), True)]
+        [StaticPathConfig(FRONTEND_URL, str(FRONTEND_DIR), False)]
     )
-    integration = await async_get_integration(hass, DOMAIN)
-    # A verzió az URL-ben frissítéskor érvényteleníti a böngésző gyorsítótárát.
-    add_extra_js_url(hass, f"{CARDS_URL}?v={integration.version}")
     return True
+
+
+async def _async_cards_url(hass: HomeAssistant) -> str:
+    """A verzió a címben: frissítés után a böngésző az új fájlt tölti be."""
+    integration = await async_get_integration(hass, DOMAIN)
+    return f"{CARDS_URL}?v={integration.version}"
+
+
+async def _async_remove_cards(
+    hass: HomeAssistant, entry: HattersugarzasConfigEntry
+) -> None:
+    """A kártyák szkriptjének levétele, ha más helyszín már nem használja."""
+    url = await _async_cards_url(hass)
+    if not any(
+        other.state in (ConfigEntryState.LOADED, ConfigEntryState.SETUP_RETRY)
+        for other in hass.config_entries.async_entries(DOMAIN)
+        if other.entry_id != entry.entry_id
+    ):
+        remove_extra_js_url(hass, url)
 
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: HattersugarzasConfigEntry
 ) -> bool:
     """Egy mérőállomás beállítása."""
+    # Az első lekérdezés előtt: a kártyák akkor is betöltődnek, ha a forrás
+    # éppen nem érhető el. Külön erőforrást nem kell felvenni.
+    add_extra_js_url(hass, await _async_cards_url(hass))
+
     coordinator = HattersugarzasCoordinator(hass, entry)
     await coordinator.async_start()
     entry.runtime_data = coordinator
@@ -65,13 +87,18 @@ async def async_unload_entry(
 ) -> bool:
     """Egy mérőállomás leállítása."""
     ir.async_delete_issue(hass, DOMAIN, _issue_id(entry))
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if unloaded:
+        await _async_remove_cards(hass, entry)
+    return unloaded
 
 
 async def async_remove_entry(
     hass: HomeAssistant, entry: HattersugarzasConfigEntry
 ) -> None:
     """A tárolt mérés törlése a mérőállomással együtt."""
+    # Sikertelen indulás után nincs leállítás, ezért itt is el kell távolítani.
+    await _async_remove_cards(hass, entry)
     await store_of(hass, entry).async_remove()
 
 

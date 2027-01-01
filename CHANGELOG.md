@@ -1,5 +1,26 @@
 # Kiadási napló
 
+## 1.3.2 (2027-01-01)
+
+Igazodás a Home Assistant Marketplace előírásaihoz. A szenzorok működése nem változik.
+
+### Javítások
+
+- A kártyák akkor is betöltődnek, ha induláskor nem érhető el az adatforrás.
+- Az utolsó helyszín törlése után a kártyák szkriptje azonnal eltűnik, nem csak a következő újraindításkor.
+- Frissítés után a böngésző biztosabban az új kártyafájlt tölti be.
+
+### Változások
+
+- A manifest megadja a kategóriát és azt, hogyan éri el az integráció az adatokat (`categories`, `connectivity`), így a Marketplace szűrőiben is megtalálható.
+- A kártyák szerkesztőjéből a súgó ikonnal megnyitható a leírásuk.
+- A tesztek a Home Assistant hivatalos tesztcsomagjára álltak át, és minden módosításkor maguktól lefutnak.
+
+### Dokumentáció
+
+- A README a Marketplace-es telepítéssel kezd, és gombbal nyitja meg a telepítést és a beállítást. A Marketplace-ben a telepítési rész nem jelenik meg.
+- Rövid angol leírás a README végén.
+
 ## 1.3.1 (2026-12-31)
 
 A dokumentáció frissítése. Az integráció és a kártyák működése nem változik.
